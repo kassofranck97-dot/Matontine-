@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaTontine - Accueil</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+    </script>
+
+    <style>
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0; background-color: #f8fafc; color: #1e293b;
+        }
+        .bg-decor {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.09) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.10) 0px, transparent 50%);
+        }
+        .section-anchor { scroll-margin-top: 96px; }
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-animate { animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .progress-shimmer { background-size: 200% 100%; animation: shimmer 3s linear infinite; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .nav-link {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 600; color: #475569;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .nav-link:hover { color: #115e59; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+        .nav-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+            box-shadow: 0 4px 10px rgba(6, 78, 59, 0.2);
+            border: 1px solid rgba(251, 191, 36, 0.5);
+        }
+        .nav-logout {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 700; color: #be123c;
+            background: #fff1f2; border: 1px solid #fecdd3;
+            cursor: pointer; transition: all 0.2s; white-space: nowrap; margin-left: 0.25rem;
+        }
+        .nav-logout:hover { background: #ffe4e6; }
+        .mobile-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem 1rem; border-radius: 0.75rem;
+            font-size: 0.875rem; font-weight: 600; color: #334155; transition: all 0.2s;
+        }
+        .mobile-link:hover { background: #f0fdfa; color: #115e59; }
+        .mobile-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+        }
+        .compact-info { border-radius: 0.75rem; background: #f8fafc; border: 1px solid #eef2f7; padding: 0.5rem 0.75rem; min-width: 0; }
+        .compact-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; }
+
+        .chat-wall {
+            background-color: #f0fdfa;
+            background-image: radial-gradient(rgba(15, 118, 110, 0.07) 1px, transparent 1px);
+            background-size: 14px 14px;
+        }
+        .chat-bubble-me {
+            background: linear-gradient(135deg, #0f766e, #064e3b);
+            color: #ffffff; border-radius: 1rem 1rem 0.25rem 1rem;
+            box-shadow: 0 2px 6px rgba(6, 78, 59, 0.15);
+        }
+        .chat-bubble-other {
+            background: #ffffff; color: #0f172a; border: 1px solid #e2e8f0;
+            border-radius: 1rem 1rem 1rem 0.25rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+        }
+
+        /* Logo WhatsApp flottant */
+        #fab {
+            position: fixed; z-index: 40; width: 3.75rem; height: 3.75rem; border-radius: 9999px;
+            background: #25D366; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 10px 25px rgba(37, 211, 102, 0.35); touch-action: none; cursor: grab;
+            transition: transform 0.2s; text-decoration: none;
+            -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+        #fab:hover { transform: scale(1.05); }
+        #fab:active { cursor: grabbing; transform: scale(0.96); }
+        #fab.fab-anim { transition: left 0.3s cubic-bezier(0.16, 1, 0.3, 1), top 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s; }
+        #fab::after {
+            content: ''; position: absolute; inset: -4px; border-radius: 9999px;
+            border: 2px solid rgba(37, 211, 102, 0.45); animation: fabPulse 2.4s infinite; pointer-events: none;
+        }
+        #fab.fab-unread::after { border-color: rgba(255, 31, 31, 0.65); }
+
+        #fab-badge {
+            position: absolute;
+            top: -0.45rem;
+            right: -0.65rem;
+            min-width: 1.75rem;
+            height: 1.65rem;
+            padding: 0 0.45rem;
+            border-radius: 9999px;
+            background: #ff2424;
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 900;
+            line-height: 1;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid #000000;
+            box-shadow: 0 4px 12px rgba(255, 36, 36, 0.45);
+            animation: badgePop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 2;
+        }
+        #fab-badge.visible { display: flex; }
+        @keyframes badgePop {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.18); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes fabPulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            70% { transform: scale(1.25); opacity: 0; }
+            100% { transform: scale(1.25); opacity: 0; }
+        }
+
+        /* Notifications rouges */
+        #notif-container {
+            position: fixed; top: 1rem; right: 1rem; z-index: 60;
+            width: min(22rem, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: 0.5rem;
+            pointer-events: none;
+        }
+        .notif-card {
+            position: relative; overflow: hidden; pointer-events: auto;
+            background: linear-gradient(135deg, #e11d48, #b91c1c);
+            color: #fff; border: 1px solid rgba(254, 205, 211, 0.4);
+            border-radius: 1rem; box-shadow: 0 14px 30px rgba(190, 18, 60, 0.35);
+            padding: 0.75rem 0.875rem; display: flex; align-items: flex-start; gap: 0.75rem;
+            opacity: 0; transform: translateX(24px);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .notif-card.show { opacity: 1; transform: translateX(0); }
+        .notif-card.hide { opacity: 0; transform: translateX(24px); }
+        .notif-bar {
+            position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+            background: rgba(255, 255, 255, 0.75); transform-origin: left center;
+            animation: notifShrink 6.5s linear forwards;
+        }
+        @keyframes notifShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    </style>
+</head>
+<body class="bg-decor font-sans text-slate-800 antialiased min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <div class="fixed -top-24 -left-24 w-96 h-96 bg-teal-600/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed -bottom-24 -right-24 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-2 sm:px-0"></div>
+    <div id="notif-container"></div>
+
+    <!-- LOGO WHATSAPP : ouvre la page de discussion, déplaçable -->
+    <a id="fab" href="discussion.html" aria-label="Ouvrir la discussion de la communauté" title="Discussion de la communauté" style="left:0;top:0">
+        <svg viewBox="0 0 24 24" class="w-9 h-9" fill="#ffffff" aria-hidden="true">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+        </svg>
+        <span id="fab-badge">0</span>
+    </a>
+
+    <!-- BARRE DE NAVIGATION -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-emerald-950/10 shadow-sm shadow-emerald-950/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="h-16 sm:h-[70px] flex items-center justify-between gap-3">
+                <a href="accueil.html" class="inline-flex items-center gap-2.5 shrink-0 group">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#0f766e] to-[#064e3b] flex items-center justify-center shadow-md shadow-emerald-900/20 group-hover:scale-105 transition-transform">
+                        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 7v10"></path>
+                            <path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"></path>
+                        </svg>
+                    </div>
+                    <div class="leading-none">
+                        <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Ma<span class="text-amber-500">Tontine</span></span>
+                        <span class="hidden sm:block text-[10px] uppercase tracking-widest text-teal-700 font-semibold mt-0.5">Espace Membre</span>
+                    </div>
+                </a>
+
+                <nav class="hidden xl:flex items-center gap-1 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/70" aria-label="Navigation principale">
+                    <a href="accueil.html" aria-current="page" class="nav-link nav-active"><i data-lucide="home" class="w-4 h-4 shrink-0"></i><span>Accueil</span></a>
+                    <a href="contribution.html" class="nav-link"><i data-lucide="circle-dollar-sign" class="w-4 h-4 shrink-0"></i><span>Contribution</span></a>
+                    <a href="#jumelage-section" class="nav-link"><i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0"></i><span>Jumelage</span></a>
+                    <a href="discussion.html" class="nav-link"><i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i><span>Discussion</span></a>
+                    <a href="parrainage.html" class="nav-link"><i data-lucide="gift" class="w-4 h-4 shrink-0"></i><span>Parrainage</span></a>
+                    <a href="historique.html" class="nav-link"><i data-lucide="history" class="w-4 h-4 shrink-0"></i><span>Historique</span></a>
+                    <a href="compte.html" class="nav-link"><i data-lucide="circle-user" class="w-4 h-4 shrink-0"></i><span>Compte</span></a>
+                    <a href="assistante.html" class="nav-link"><i data-lucide="bot" class="w-4 h-4 shrink-0"></i><span>Assistante</span></a>
+                    <button type="button" id="btn-logout" class="nav-logout"><i data-lucide="log-out" class="w-4 h-4 shrink-0"></i><span>Déconnexion</span></button>
+                </nav>
+
+                <button type="button" id="mobile-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu"
+                        class="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 transition-all cursor-pointer active:scale-95">
+                    <i id="icon-menu-open" data-lucide="menu" class="w-5 h-5"></i>
+                    <i id="icon-menu-close" data-lucide="x" class="w-5 h-5 hidden"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="xl:hidden hidden border-t border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-lg">
+            <nav class="max-w-5xl mx-auto px-4 py-4 space-y-1.5" aria-label="Navigation mobile">
+                <a href="accueil.html" class="mobile-link mobile-active"><i data-lucide="home" class="w-4 h-4"></i><span>Accueil</span></a>
+                <a href="contribution.html" class="mobile-link"><i data-lucide="circle-dollar-sign" class="w-4 h-4"></i><span>Contribution</span></a>
+                <a href="#jumelage-section" class="mobile-link" data-close-menu><i data-lucide="arrow-left-right" class="w-4 h-4"></i><span>Jumelage</span></a>
+                <a href="discussion.html" class="mobile-link"><i data-lucide="message-circle" class="w-4 h-4"></i><span>Discussion</span></a>
+                <a href="parrainage.html" class="mobile-link"><i data-lucide="gift" class="w-4 h-4"></i><span>Parrainage</span></a>
+                <a href="historique.html" class="mobile-link"><i data-lucide="history" class="w-4 h-4"></i><span>Historique</span></a>
+                <a href="compte.html" class="mobile-link"><i data-lucide="circle-user" class="w-4 h-4"></i><span>Compte</span></a>
+                <a href="assistante.html" class="mobile-link"><i data-lucide="bot" class="w-4 h-4"></i><span>Assistante</span></a>
+                <div class="pt-2 mt-2 border-t border-slate-100">
+                    <button type="button" id="btn-logout-mobile"
+                            class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-bold transition-all cursor-pointer active:scale-[0.98]">
+                        <i data-lucide="log-out" class="w-4 h-4"></i><span>Déconnexion</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7 card-animate">
+
+        <div id="suspension-banner" class="hidden rounded-2xl bg-rose-600 text-white p-4 sm:p-5 shadow-xl shadow-rose-900/20 border border-rose-400/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="triangle-alert" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide">Compte temporairement désactivé (2 jours)</h2>
+                    <p class="text-xs sm:text-sm text-rose-100 mt-0.5 leading-snug">
+                        Le dépôt n'a pas été effectué dans le délai de 24 h. Votre compte est suspendu et le récepteur a été rejumelé à un autre contributeur.
+                    </p>
+                </div>
+            </div>
+            <div class="px-4 py-2 rounded-xl bg-rose-950/50 border border-rose-300/30 text-center shrink-0">
+                <p class="text-[10px] uppercase tracking-widest text-rose-200 font-semibold">Temps restant</p>
+                <p id="suspension-timer" class="text-base sm:text-lg font-extrabold tabular-nums">48h 00m 00s</p>
+            </div>
+        </div>
+
+        <section class="bg-gradient-to-br from-[#0f766e] via-[#0b5c52] to-[#064e3b] rounded-3xl p-6 sm:p-7 text-white shadow-xl shadow-emerald-950/15 relative overflow-hidden">
+            <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#fbbf24 1px, transparent 1px); background-size: 24px 24px;"></div>
+            <div class="absolute -bottom-16 -right-16 w-64 h-64 bg-amber-400/20 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+                <div class="flex items-center gap-4">
+                    <div id="user-avatar" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center text-emerald-950 font-extrabold text-2xl shadow-lg shadow-amber-900/30 shrink-0">M</div>
+                    <div>
+                        <div class="inline-flex flex-wrap items-center gap-2 mb-1.5">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span>Espace membre</span>
+                            </span>
+                        </div>
+                        <h1 class="text-2xl sm:text-3xl font-bold leading-tight">Bienvenue, <span id="user-fullname">Membre</span> !</h1>
+                        <p class="text-sm text-teal-100/90 mt-1">Vos contributions et jumelages en un coup d'œil.</p>
+                    </div>
+                </div>
+                <a href="contribution.html" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-emerald-950 text-xs font-extrabold shadow-lg shadow-amber-900/25 transition-all active:scale-[0.98] self-start md:self-auto">
+                    <i data-lucide="plus" class="w-4 h-4"></i><span>Nouvelle contribution</span>
+                </a>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white/95 rounded-3xl p-5 sm:p-6 border border-slate-100 shadow-md shadow-emerald-950/5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+                        <i data-lucide="wallet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total contribué</p>
+                        <p id="stat-total-contribue" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">0 F</p>
+                    </div>
+                </div>
+                <p id="stat-total-contribue-sub" class="text-xs text-slate-500 mt-3">Aucune contribution pour le moment.</p>
+            </div>
+            <div class="bg-white/95 rounded-3xl p-5 sm:p-6 border border-slate-100 shadow-md shadow-emerald-950/5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center shrink-0">
+                        <i data-lucide="hand-coins" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">À recevoir</p>
+                        <p id="stat-total-recevoir" class="text-2xl sm:text-3xl font-extrabold text-teal-800 mt-0.5">0 F</p>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 mt-3">Montant total, gain inclus, à recevoir à la fin de vos cycles.</p>
+            </div>
+        </section>
+
+        <!-- PARRAINAGE -->
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-200 p-5 sm:p-6 shadow-lg shadow-amber-900/10 border border-amber-300/60">
+            <div class="absolute -right-8 -top-8 w-40 h-40 bg-white/30 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-950 text-amber-300 flex items-center justify-center shrink-0 shadow-md">
+                    <i data-lucide="gift" class="w-6 h-6"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-base sm:text-lg font-extrabold text-emerald-950">Parrainage</h2>
+                        <span id="parrainage-balance-badge" class="px-2 py-0.5 rounded-full bg-emerald-950 text-amber-300 text-[11px] font-extrabold">0 FCFA</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-emerald-900/80 mt-1">Invitez vos proches gratuitement. Partagez votre code et grandissez ensemble.</p>
+                    <div class="mt-2.5 inline-flex items-center gap-2 bg-white/70 border border-white rounded-xl px-3 py-1.5">
+                        <span class="text-[10px] uppercase tracking-wider font-bold text-emerald-800">Votre code</span>
+                        <span id="parrainage-code" class="font-extrabold text-emerald-950 tracking-widest text-sm">&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;</span>
+                        <button type="button" id="btn-copy-referral" class="text-emerald-800 hover:text-emerald-950 transition" title="Copier le code">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <a href="parrainage.html" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-950 text-amber-300 text-xs font-extrabold shadow-md hover:bg-emerald-900 transition-all active:scale-[0.98] self-start sm:self-auto">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i><span>Parrainer</span>
+                </a>
+            </div>
+        </section>
+
+        <section id="jumelage-section" class="section-anchor space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-1.5 h-6 rounded-full bg-teal-700 inline-block"></span>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900">Jumelage P2P</h2>
+                    <span id="pairings-count-badge" class="hidden px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold">0</span>
+                </div>
+                <span class="text-xs text-slate-500">Dépôt à effectuer sous <strong class="text-slate-700">24h</strong></span>
+            </div>
+            <div id="pairings-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+            <div id="pairings-empty" class="hidden bg-white/95 rounded-3xl p-7 border border-slate-100 shadow-sm text-center">
+                <p class="text-sm font-semibold text-slate-700">Aucun jumelage actif pour le moment.</p>
+                <p class="text-xs text-slate-500 mt-1">Dès qu'un récepteur est disponible, votre jumelage apparaît ici avec ses informations.</p>
+            </div>
+        </section>
+
+        <section id="contributions-section" class="section-anchor space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-1.5 h-6 rounded-full bg-amber-500 inline-block"></span>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900">Mes contributions</h2>
+                    <span id="contributions-count-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">0</span>
+                </div>
+            </div>
+            <div id="contributions-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <div id="contributions-empty" class="hidden bg-white/95 rounded-3xl p-7 border border-slate-100 shadow-sm text-center">
+                <p class="text-sm font-semibold text-slate-700">Aucune contribution active sur votre compte.</p>
+                <p class="text-xs text-slate-500 mt-1">Lancez une contribution pour démarrer un cycle.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="py-6 text-center text-xs text-slate-400 relative z-10">
+        &copy; 2026 <span class="font-semibold text-slate-500">MaTontine</span>. Tous droits réservés.
+    </footer>
+
+    <script>
+        // ============================================================
+        // 1. CONFIGURATION
+        // ============================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-1L0Oka24LwoneKwkf_Fb5nNzG8Nfers",
+            authDomain: "matontine-e146c.firebaseapp.com",
+            databaseURL: "https://matontine-e146c-default-rtdb.firebaseio.com",
+            projectId: "matontine-e146c",
+            storageBucket: "matontine-e146c.firebasestorage.app",
+            messagingSenderId: "94657493666",
+            appId: "1:94657493666:web:2784b87e008c31bb50b5fb"
+        };
+
+        const CLOUDINARY_CLOUD = 'lcrembf4';
+        const CLOUDINARY_PRESET = 'matontine_chat';
+        const CHAT_MAX_IMAGE_MB = 5;
+
+        const COMMUNITY_PATH = 'community/messages';
+        const SESSION_KEY = 'matontine_session';
+        const FAB_POS_KEY = 'matontine_fab_pos';
+        const PAIRING_SEEN_KEY = 'matontine_pairing_seen';
+        const MAX_COMMUNITY = 200;
+        const SECOND_MS = 1000;
+        const MINUTE_MS = 60 * SECOND_MS;
+        const HOUR_MS = 60 * MINUTE_MS;
+        const DAY_MS = 24 * HOUR_MS;
+        const CANCEL_WINDOW_MS = MINUTE_MS;
+        const DEPOSIT_WINDOW_MS = DAY_MS;
+        const SUSPENSION_MS = 48 * HOUR_MS;
+        const MATCHING_INTERVAL_MS = 15 * SECOND_MS;
+        const MATCH_DEBOUNCE_MS = 1500;
+        const NOTIF_MAX = 3;
+        const NOTIF_MS = 6500;
+        const REFERRAL_PREFIX = 'MT';
+        const REFERRAL_LENGTH = 6;
+        const REFERRAL_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        const REFERRAL_MAX_ATTEMPTS = 10;
+
+        let db = null;
+        let auth = null;
+        let profile = null;
+        let state = { contributions: {}, pairings: {}, suspended: {}, referralBonuses: {}, referralWithdrawals: {} };
+        let listenersAttached = false;
+        let lastMatchingRun = 0;
+        let isMatchingRunning = false;
+        let matchTimer = null;
+        let renderQueued = false;
+        const processing = new Set();
+
+        const openChats = new Set();
+        const chatListeners = {};
+        const chatCache = {};
+        const chatSeen = {};
+        const chatReady = {};
+        const chatDrafts = {};
+        const chatUploading = new Set();
+        const unread = {};
+
+        let communityRef = null;
+        let messagesGroupeNonLus = 0;
+        let compteurGroupePrecedent = 0;
+
+        try {
+            if (typeof firebase !== 'undefined') {
+                if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                auth = firebase.auth();
+            } else {
+                console.error('[MaTontine] Le SDK Firebase ne s\'est pas chargé.');
+            }
+        } catch (err) {
+            console.error('[MaTontine] Erreur d\'initialisation Firebase :', err);
+        }
+
+        window.addEventListener('error', e => console.error('[MaTontine] Erreur :', e.message));
+        window.addEventListener('unhandledrejection', e => console.error('[MaTontine] Promesse rejetée :', e.reason));
+
+        // ============================================================
+        // 2. UTILITAIRES
+        // ============================================================
+        const $ = id => document.getElementById(id);
+
+        function safeCreateIcons() {
+            try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+        }
+
+        function digitsOnly(v) {
+            return String(v || '').replace(/\D+/g, '');
+        }
+
+        function samePhone(a, b) {
+            const x = digitsOnly(a);
+            const y = digitsOnly(b);
+            if (!x || !y) return false;
+            if (x === y) return true;
+            return x.length >= 8 && y.length >= 8 && x.slice(-8) === y.slice(-8);
+        }
+
+        function num(raw) {
+            if (raw === undefined || raw === null) return 0;
+            if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+            const n = Number(String(raw).replace(/\s+/g, '').replace(/[^\d.-]/g, ''));
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function clamp(x) {
+            return Math.min(100, Math.max(0, x));
+        }
+
+        function msgTime(m) {
+            if (!m) return 0;
+            if (typeof m.createdAtMs === 'number' && Number.isFinite(m.createdAtMs)) return m.createdAtMs;
+            if (typeof m.date === 'number' && Number.isFinite(m.date)) return m.date;
+            return new Date(m.createdAt || m.date || 0).getTime() || 0;
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function money(n) {
+            return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' F';
+        }
+
+        function fcfa(n) {
+            return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA';
+        }
+
+        function dateShort(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function timeShort(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function dayLabel(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            const today = new Date();
+            const yesterday = new Date();
+            yesterday.setDate(today.getDate() - 1);
+            if (d.toDateString() === today.toDateString()) return "Aujourd'hui";
+            if (d.toDateString() === yesterday.toDateString()) return 'Hier';
+            return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+        }
+
+        function duration(ms) {
+            const s = Math.max(0, Math.floor(ms / 1000));
+            return `${String(Math.floor(s / 3600)).padStart(2, '0')}h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s`;
+        }
+
+        function autoGrow(el) {
+            if (!el) return;
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 112) + 'px';
+        }
+
+        function toast(message, ok = true) {
+            const container = $('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3.5 rounded-2xl shadow-xl border text-sm font-medium transition-all duration-300 opacity-0 -translate-y-2 ${
+                ok ? 'bg-emerald-950 text-white border-emerald-700' : 'bg-rose-600 text-white border-rose-500'
+            }`;
+            el.innerHTML = `<span class="leading-snug">${esc(message)}</span>`;
+            container.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 4000);
+        }
+
+        function renderAll() {
+            if (renderQueued) return;
+            renderQueued = true;
+            requestAnimationFrame(() => {
+                renderQueued = false;
+                renderNow();
+            });
+        }
+
+        function scheduleMatching(notify) {
+            clearTimeout(matchTimer);
+            matchTimer = setTimeout(() => runAutoMatching(notify), MATCH_DEBOUNCE_MS);
+        }
+
+        // ============================================================
+        // 3. PROPRIÉTÉ DES BONUS & RETRAITS (règle commune à toutes les pages)
+        // Un bonus appartient au membre si referrerKey, referrerUid ou téléphone correspond.
+        // ============================================================
+        function isMyBonus(b) {
+            if (!b || !profile) return false;
+            return (b.referrerKey && b.referrerKey === profile.accountKey)
+                || (b.referrerUid && b.referrerUid === profile.uid)
+                || samePhone(b.referrerPhone, profile.fullAccountNumber);
+        }
+
+        function isMyWithdrawal(w) {
+            if (!w || !profile) return false;
+            return w.userUid === profile.uid || samePhone(w.userPhone, profile.fullAccountNumber);
+        }
+
+        // ============================================================
+        // 4. CODE DE PARRAINAGE
+        // ============================================================
+        function generateReferralCode() {
+            const bytes = new Uint8Array(REFERRAL_LENGTH);
+            crypto.getRandomValues(bytes);
+            let body = '';
+            for (const b of bytes) body += REFERRAL_ALPHABET[b % REFERRAL_ALPHABET.length];
+            return REFERRAL_PREFIX + body;
+        }
+
+        async function reserveReferralCode(uid, accountKey) {
+            for (let i = 0; i < REFERRAL_MAX_ATTEMPTS; i++) {
+                const code = generateReferralCode();
+                const res = await db.ref('referral_codes/' + code).transaction(cur => {
+                    if (cur === null) return { uid: uid, accountKey: accountKey, createdAt: new Date().toISOString() };
+                    return undefined;
+                });
+                if (res.committed) return code;
+            }
+            throw new Error('REFERRAL_CODE_EXHAUSTED');
+        }
+
+        async function ensureReferralCode(userRef, data, uid, accountKey) {
+            const current = String(data.referralCode || '').trim().toUpperCase();
+            if (current) {
+                const snap = await db.ref('referral_codes/' + current).once('value');
+                if (snap.val() && snap.val().uid === uid) return current;
+            }
+            const code = await reserveReferralCode(uid, accountKey);
+            await userRef.update({ referralCode: code });
+            return code;
+        }
+
+        // ============================================================
+        // 5. PROFIL & SESSION
+        // ============================================================
+        async function loadProfile(uid) {
+            const snap = await db.ref('users').orderByChild('uid').equalTo(uid).once('value');
+            let entry = null;
+            snap.forEach(ch => { entry = { key: ch.key, data: ch.val() }; return true; });
+
+            if (!entry) {
+                toast('Profil introuvable. Veuillez vous reconnecter.', false);
+                await auth.signOut();
+                return;
+            }
+
+            let referralCode = entry.data.referralCode || '';
+            try {
+                referralCode = await ensureReferralCode(db.ref('users/' + entry.key), entry.data, uid, entry.key);
+            } catch (e) {
+                console.warn('[MaTontine] Code de parrainage non vérifié :', e);
+            }
+
+            profile = {
+                uid: uid,
+                accountKey: entry.key,
+                fullName: entry.data.fullName || 'Membre',
+                fullAccountNumber: entry.data.fullAccountNumber || '',
+                payoutNumber: entry.data.payoutNumber || '',
+                emergencyNumber: entry.data.emergencyNumber || '',
+                referralCode: referralCode
+            };
+
+            localStorage.setItem(SESSION_KEY, JSON.stringify(profile));
+            $('user-avatar').textContent = (profile.fullName || 'M').trim().charAt(0).toUpperCase() || 'M';
+            $('user-fullname').textContent = profile.fullName;
+
+            const refEl = $('parrainage-code');
+            if (refEl && profile.referralCode) refEl.textContent = profile.referralCode;
+
+            attachListeners();
+            renderAll();
+        }
+
+        // ============================================================
+        // 6. ÉCOUTE TEMPS RÉEL
+        // ============================================================
+        function attachListeners() {
+            if (listenersAttached) return;
+            listenersAttached = true;
+
+            db.ref('contributions').on('value', snap => {
+                state.contributions = snap.val() || {};
+                renderAll();
+                scheduleMatching(true);
+            });
+
+            db.ref('pairings').on('value', snap => {
+                state.pairings = snap.val() || {};
+                renderAll();
+            });
+
+            db.ref('suspended_users').on('value', snap => {
+                state.suspended = snap.val() || {};
+                renderAll();
+            });
+
+            db.ref('referral_bonuses').on('value', snap => {
+                state.referralBonuses = snap.val() || {};
+                renderReferralBalance();
+            });
+
+            db.ref('referral_withdrawals').on('value', snap => {
+                state.referralWithdrawals = snap.val() || {};
+                renderReferralBalance();
+            });
+
+            subscribeCommunity();
+            setInterval(tick, SECOND_MS);
+        }
+
+        // ============================================================
+        // 7. RÈGLES MÉTIER
+        // Un retrait de parrainage est reconnu UNIQUEMENT par son type.
+        // Il est traité comme un récepteur dont le cycle est déjà terminé.
+        // ============================================================
+        function isReferralWithdrawal(c) {
+            return !!c && c.type === 'REFERRAL_WITHDRAWAL';
+        }
+
+        function cycleDaysOf(c) { return Number(c.cycleDays) || 15; }
+        function cycleMsOf(c) { return cycleDaysOf(c) * DAY_MS; }
+        function amountOf(c) { return num(c.amount !== undefined ? c.amount : c.montant); }
+        function rateOf(c) { return Number(c.rate !== undefined ? c.rate : 50) || 0; }
+
+        function totalReturnOf(c) {
+            if (c.totalReturn !== undefined && num(c.totalReturn) > 0) return num(c.totalReturn);
+            if (isReferralWithdrawal(c)) return num(c.amount);
+            const a = amountOf(c);
+            return a + Math.round(a * rateOf(c) / 100);
+        }
+
+        function phoneOf(c) {
+            return c.user || c.fullAccountNumber || (c.contact && c.contact.fullAccountNumber) || '';
+        }
+
+        function nameOf(c) {
+            return (c.contact && c.contact.fullName) || c.fullName || 'Membre';
+        }
+
+        function createdMs(c) {
+            return new Date(c.createdAt).getTime() || 0;
+        }
+
+        function cycleEndMs(c) {
+            if (isReferralWithdrawal(c)) return createdMs(c);
+            if (!c || !c.progressStartedAt) return createdMs(c);
+            const t = new Date(c.progressStartedAt).getTime();
+            return Number.isFinite(t) ? t + cycleMsOf(c) : createdMs(c);
+        }
+
+        function receiverSortTime(c) {
+            const end = cycleEndMs(c);
+            return Number.isFinite(end) ? end : createdMs(c);
+        }
+
+        function payerRemaining(c) {
+            return c.remainingToMatch !== undefined
+                ? num(c.remainingToMatch)
+                : Math.max(0, amountOf(c) - num(c.matchedAmount));
+        }
+
+        function receivableOf(c) {
+            return Math.max(0, totalReturnOf(c) - num(c.receiveMatched));
+        }
+
+        function receivedLeft(c) {
+            return Math.max(0, totalReturnOf(c) - num(c.receivedAmount));
+        }
+
+        function isCancelWindowOpen(c, now) {
+            return now - createdMs(c) < CANCEL_WINDOW_MS;
+        }
+
+        function isCancellable(c, now) {
+            return !isReferralWithdrawal(c) && !c.progressStartedAt && num(c.matchedAmount) === 0 && isCancelWindowOpen(c, now);
+        }
+
+        function isActiveStatus(st) {
+            return !/valid|cancel|expir|annul/.test(String(st || '').toLowerCase());
+        }
+
+        function isMine(phone) {
+            return !!profile && samePhone(phone, profile.fullAccountNumber);
+        }
+
+        function isParticipant(p) {
+            return isMine(p.contributor && p.contributor.fullAccountNumber)
+                || isMine(p.receiver && p.receiver.fullAccountNumber);
+        }
+
+        function isSuspended(suspended, phone, now) {
+            const s = suspended[digitsOnly(phone)];
+            return !!(s && s.until && new Date(s.until).getTime() > now);
+        }
+
+        function isReceiverReady(c, now) {
+            if (isReferralWithdrawal(c)) {
+                return receivedLeft(c) > 0 && receivableOf(c) > 0;
+            }
+            return !!c.progressStartedAt && cycleEndMs(c) <= now && receivedLeft(c) > 0 && receivableOf(c) > 0;
+        }
+
+        function isPayerReady(c, now) {
+            return !isReferralWithdrawal(c) && amountOf(c) > 0 && payerRemaining(c) > 0 && !isCancelWindowOpen(c, now);
+        }
+
+        function findUser(users, phone) {
+            return Object.values(users).find(u => u && samePhone(u.fullAccountNumber, phone)) || {};
+        }
+
+        function contactOf(c, users) {
+            const phone = phoneOf(c);
+            const u = findUser(users, phone);
+            const k = c.contact || {};
+            return {
+                fullName: u.fullName || k.fullName || nameOf(c),
+                fullAccountNumber: phone || '—',
+                payoutNumber: u.payoutNumber || k.payoutNumber || c.payoutNumber || '—',
+                emergencyNumber: u.emergencyNumber || k.emergencyNumber || c.emergencyNumber || '—'
+            };
+        }
+
+        // ============================================================
+        // 8. MOTEUR DE JUMELAGE
+        // ============================================================
+        async function runAutoMatching(notify) {
+            if (!db || !profile || isMatchingRunning) return 0;
+            isMatchingRunning = true;
+            lastMatchingRun = Date.now();
+            let count = 0;
+
+            try {
+                const [cS, sS, uS] = await Promise.all([
+                    db.ref('contributions').once('value'),
+                    db.ref('suspended_users').once('value'),
+                    db.ref('users').once('value')
+                ]);
+
+                const now = Date.now();
+                const contribs = cS.val() || {};
+                const suspended = sS.val() || {};
+                const users = uS.val() || {};
+
+                const recLeft = {};
+                const payLeft = {};
+                Object.keys(contribs).forEach(id => {
+                    const c = contribs[id];
+                    if (!c) return;
+                    recLeft[id] = receivableOf({ ...c, id });
+                    payLeft[id] = payerRemaining({ ...c, id });
+                });
+
+                const receivers = Object.keys(contribs)
+                    .filter(id => contribs[id] && isReceiverReady({ ...contribs[id], id }, now))
+                    .sort((a, b) => receiverSortTime({ ...contribs[a], id: a }) - receiverSortTime({ ...contribs[b], id: b }));
+
+                const payers = Object.keys(contribs)
+                    .filter(id => contribs[id] && isPayerReady({ ...contribs[id], id }, now))
+                    .filter(id => !isSuspended(suspended, phoneOf(contribs[id]), now))
+                    .sort((a, b) => String(contribs[a].createdAt).localeCompare(String(contribs[b].createdAt)));
+
+                const touched = new Set();
+                const newPairings = {};
+
+                for (const recId of receivers) {
+                    for (const payId of payers) {
+                        if (recLeft[recId] <= 0) break;
+                        if (payLeft[payId] <= 0 || payId === recId) continue;
+                        if (samePhone(phoneOf(contribs[payId]), phoneOf(contribs[recId]))) continue;
+
+                        const tranche = Math.min(recLeft[recId], payLeft[payId]);
+                        if (tranche <= 0) continue;
+
+                        recLeft[recId] -= tranche;
+                        payLeft[payId] -= tranche;
+
+                        const rec = { ...contribs[recId], id: recId };
+                        const pay = contribs[payId];
+
+                        contribs[recId] = {
+                            ...rec,
+                            receiveMatched: num(rec.receiveMatched) + tranche,
+                            status: isReferralWithdrawal(rec) ? 'Retrait de parrainage · jumelé' : 'En attente de réception'
+                        };
+                        contribs[payId] = {
+                            ...pay,
+                            matchedAmount: num(pay.matchedAmount) + tranche,
+                            remainingToMatch: payLeft[payId],
+                            status: payLeft[payId] === 0 ? 'Jumelée' : 'Jumelée partiellement'
+                        };
+                        touched.add(recId);
+                        touched.add(payId);
+
+                        const pid = 'JUM-' + now + '-' + count + '-' + Math.floor(Math.random() * 100000);
+                        const contributor = contactOf(pay, users);
+                        const receiver = contactOf(rec, users);
+                        newPairings[pid] = {
+                            id: pid,
+                            contributionId: payId,
+                            receiverId: recId,
+                            amount: tranche,
+                            status: 'PENDING_PAYMENT',
+                            createdAt: new Date(now).toISOString(),
+                            expiresAt: new Date(now + DEPOSIT_WINDOW_MS).toISOString(),
+                            sentAt: null,
+                            validatedAt: null,
+                            receiverPayoutNumber: receiver.payoutNumber,
+                            contributor: contributor,
+                            receiver: receiver
+                        };
+                        count++;
+                    }
+                }
+
+                if (count > 0) {
+                    const updates = {};
+                    touched.forEach(id => { updates['contributions/' + id] = contribs[id]; });
+                    Object.keys(newPairings).forEach(pid => { updates['pairings/' + pid] = newPairings[pid]; });
+                    await db.ref().update(updates);
+                    if (notify) toast(`${count} jumelage(s) effectué(s) avec un récepteur disponible.`);
+                }
+            } catch (err) {
+                console.warn('[MaTontine] Jumelage non effectué :', err);
+            } finally {
+                isMatchingRunning = false;
+            }
+            return count;
+        }
+
+        // ============================================================
+        // 9. ANNULATION (1 MINUTE)
+        // ============================================================
+        async function cancelContribution(id) {
+            const c = state.contributions[id];
+            if (!c || !isMine(phoneOf(c))) return;
+
+            const hasPairing = Object.values(state.pairings)
+                .some(p => p && p.contributionId === id && isActiveStatus(p.status));
+            if (hasPairing) return toast('Annulation impossible : la contribution a déjà été jumelée.', false);
+
+            const res = await db.ref('contributions/' + id).transaction(cur => {
+                if (!cur) return;
+                if (!isCancellable({ ...cur, id }, Date.now())) return;
+                return null;
+            });
+
+            toast(res.committed
+                ? 'Contribution annulée.'
+                : 'Annulation impossible : la contribution a déjà été acceptée.', res.committed);
+        }
+
+        // ============================================================
+        // 10. DÉPÔT, VALIDATION & BONUS DE PARRAINAGE
+        // ============================================================
+        async function markDeposit(pid) {
+            const p = state.pairings[pid];
+            if (!p || !isMine(p.contributor && p.contributor.fullAccountNumber)) {
+                return toast('Seul le contributeur peut signaler le dépôt.', false);
+            }
+
+            const res = await db.ref('pairings/' + pid).transaction(cur => {
+                if (!cur || cur.status !== 'PENDING_PAYMENT') return;
+                if (new Date(cur.expiresAt).getTime() <= Date.now()) return;
+                return { ...cur, status: 'DEPOSIT_SENT', sentAt: new Date().toISOString() };
+            });
+
+            toast(res.committed
+                ? 'Dépôt signalé. Le récepteur va valider la réception.'
+                : 'Ce jumelage n\'est plus disponible (délai dépassé ou déjà traité).', res.committed);
+        }
+
+        async function validateReceipt(pid) {
+            const p = state.pairings[pid];
+            if (!p || !isMine(p.receiver && p.receiver.fullAccountNumber)) {
+                return toast('Seul le récepteur peut valider la réception.', false);
+            }
+
+            const nowIso = new Date().toISOString();
+            const res = await db.ref('pairings/' + pid).transaction(cur => {
+                if (!cur || cur.status !== 'DEPOSIT_SENT') return;
+                return { ...cur, status: 'VALIDATED', validatedAt: nowIso };
+            });
+
+            if (!res.committed) return toast('Ce jumelage n\'est pas en attente de validation.', false);
+
+            const done = res.snapshot.val();
+            const tranche = num(done.amount);
+
+            await db.ref('contributions/' + done.contributionId).transaction(c => {
+                if (!c) return;
+                const paid = num(c.confirmedPaidAmount) + tranche;
+                return {
+                    ...c,
+                    confirmedPaidAmount: paid,
+                    remainingToPay: Math.max(0, amountOf(c) - paid),
+                    progressStartedAt: c.progressStartedAt || nowIso,
+                    status: 'En cours'
+                };
+            });
+
+            await db.ref('contributions/' + done.receiverId).transaction(c => {
+                if (!c) return;
+                const received = num(c.receivedAmount) + tranche;
+                const isWithdrawal = isReferralWithdrawal({ ...c, id: done.receiverId });
+                return {
+                    ...c,
+                    receivedAmount: received,
+                    status: received >= totalReturnOf({ ...c, id: done.receiverId })
+                        ? (isWithdrawal ? 'Retrait de parrainage · versé' : 'Terminée')
+                        : (isWithdrawal ? 'Retrait de parrainage · jumelé' : 'En attente de réception')
+                };
+            });
+
+            // Retrait entièrement versé : statut « COMPLETED » dans referral_withdrawals
+            const recSnap = await db.ref('contributions/' + done.receiverId).once('value');
+            const rc = recSnap.val();
+            if (rc && isReferralWithdrawal({ ...rc, id: done.receiverId }) && receivedLeft({ ...rc, id: done.receiverId }) <= 0) {
+                db.ref('referral_withdrawals/' + done.receiverId + '/status').set('COMPLETED').catch(() => {});
+            }
+
+            await creditReferralBonus(done.contributionId);
+            toast('Réception validée ! La progression du contributeur démarre.');
+        }
+
+        async function creditReferralBonus(contributionId) {
+            try {
+                const cSnap = await db.ref('contributions/' + contributionId).once('value');
+                const c = cSnap.val();
+                if (!c || !c.progressStartedAt || isReferralWithdrawal({ ...c, id: contributionId })) return;
+
+                const existingBonus = await db.ref('referral_bonuses/' + contributionId).once('value');
+                if (existingBonus.exists()) return;
+
+                const usersSnap = await db.ref('users').once('value');
+                const allUsers = usersSnap.val() || {};
+
+                const payerPhone = phoneOf(c);
+                const filleulEntry = Object.entries(allUsers).find(([, u]) => u && samePhone(u.fullAccountNumber, payerPhone));
+                if (!filleulEntry) return;
+                const [, filleul] = filleulEntry;
+
+                const usedCode = String(filleul.referredByCode || filleul.referralUsed || filleul.parrainCode || '').trim().toUpperCase();
+                if (!usedCode && !filleul.referredByUid && !filleul.referredByPhone) return;
+
+                const parrainEntry = Object.entries(allUsers).find(([, u]) => {
+                    if (!u) return false;
+                    if (usedCode && String(u.referralCode || '').trim().toUpperCase() === usedCode) return true;
+                    if (filleul.referredByUid && u.uid === filleul.referredByUid) return true;
+                    if (filleul.referredByPhone && samePhone(u.fullAccountNumber, filleul.referredByPhone)) return true;
+                    return false;
+                });
+                if (!parrainEntry) return;
+                const [parrainKey, parrain] = parrainEntry;
+
+                const contribsSnap = await db.ref('contributions').once('value');
+                const allContribs = contribsSnap.val() || {};
+                const validatedList = Object.entries(allContribs)
+                    .map(([id, item]) => ({ ...item, id }))
+                    .filter(item => !isReferralWithdrawal(item) && samePhone(phoneOf(item), payerPhone) && !!item.progressStartedAt && amountOf(item) > 0)
+                    .sort((a, b) => String(a.progressStartedAt).localeCompare(String(b.progressStartedAt)));
+
+                const rank = validatedList.findIndex(item => item.id === contributionId) + 1;
+                const RATES = { 1: 10, 2: 7, 4: 4 };
+                const rate = RATES[rank] || 0;
+                if (rate <= 0) return;
+
+                const bonusAmount = Math.round(amountOf(c) * rate / 100);
+                if (bonusAmount <= 0) return;
+
+                await db.ref('referral_bonuses/' + contributionId).set({
+                    contributionId: contributionId,
+                    referrerUid: parrain.uid,
+                    referrerKey: parrainKey,
+                    referrerPhone: parrain.fullAccountNumber,
+                    filleulName: filleul.fullName || 'Filleul',
+                    filleulPhone: filleul.fullAccountNumber,
+                    rank: rank,
+                    rate: rate,
+                    contributionAmount: amountOf(c),
+                    bonusAmount: bonusAmount,
+                    createdAt: new Date().toISOString()
+                });
+            } catch (err) {
+                console.warn('[MaTontine] Bonus de parrainage non crédité :', err);
+            }
+        }
+
+        // ============================================================
+        // 11. EXPIRATION 24 H
+        // ============================================================
+        async function expirePairing(pid) {
+            if (processing.has(pid)) return;
+            processing.add(pid);
+
+            try {
+                const res = await db.ref('pairings/' + pid).transaction(cur => {
+                    if (!cur || cur.status !== 'PENDING_PAYMENT') return;
+                    if (new Date(cur.expiresAt).getTime() > Date.now()) return;
+                    return { ...cur, status: 'CANCELLED_EXPIRED', expiredAt: new Date().toISOString() };
+                });
+                if (!res.committed) return;
+
+                const p = res.snapshot.val();
+                const tranche = num(p.amount);
+                const nowIso = new Date().toISOString();
+                const payKey = digitsOnly(p.contributor && p.contributor.fullAccountNumber);
+
+                if (payKey) {
+                    await db.ref('suspended_users/' + payKey).set({
+                        accountKey: payKey,
+                        fullName: (p.contributor && p.contributor.fullName) || payKey,
+                        reason: 'Non-envoi des fonds dans le délai de 24h',
+                        suspendedAt: nowIso,
+                        until: new Date(Date.now() + SUSPENSION_MS).toISOString()
+                    });
+                }
+
+                await db.ref('contributions/' + p.contributionId).transaction(c => {
+                    if (!c) return;
+                    const matched = Math.max(0, num(c.matchedAmount) - tranche);
+                    return {
+                        ...c,
+                        matchedAmount: matched,
+                        remainingToMatch: Math.max(0, amountOf(c) - matched),
+                        status: 'En attente de jumelage (compte suspendu 2 jours)'
+                    };
+                });
+
+                await db.ref('contributions/' + p.receiverId).transaction(c => {
+                    if (!c) return;
+                    const isWithdrawal = isReferralWithdrawal({ ...c, id: p.receiverId });
+                    return {
+                        ...c,
+                        receiveMatched: Math.max(0, num(c.receiveMatched) - tranche),
+                        status: isWithdrawal ? 'Retrait de parrainage · en cours de jumelage' : 'En attente de réception'
+                    };
+                });
+
+                scheduleMatching(false);
+            } catch (err) {
+                console.warn('[MaTontine] Expiration non traitée :', err);
+            } finally {
+                processing.delete(pid);
+            }
+        }
+
+        // ============================================================
+        // 12. DISCUSSIONS DES JUMELAGES
+        // ============================================================
+        function pathFor(key) {
+            return 'chats/' + key + '/messages';
+        }
+
+        function getPairingSeenMap() {
+            try { return JSON.parse(localStorage.getItem(PAIRING_SEEN_KEY)) || {}; }
+            catch (e) { return {}; }
+        }
+
+        function markPairingSeen(key, latestTime = Date.now()) {
+            const map = getPairingSeenMap();
+            map[key] = Math.max(Number(map[key] || 0), latestTime);
+            localStorage.setItem(PAIRING_SEEN_KEY, JSON.stringify(map));
+            unread[key] = 0;
+        }
+
+        function countPairingUnread(key) {
+            const last = Number(getPairingSeenMap()[key] || 0);
+            const msgs = chatCache[key] || {};
+            return Object.values(msgs)
+                .filter(m => m && !isMine(m.senderPhone) && msgTime(m) > last)
+                .length;
+        }
+
+        function syncChatSubscriptions(pairs) {
+            if (!db || !profile) return;
+            const wanted = new Set(pairs.map(p => p.id));
+            wanted.forEach(key => subscribeChat(key));
+            Object.keys(chatListeners).forEach(key => {
+                if (!wanted.has(key)) {
+                    chatListeners[key].ref.off('value', chatListeners[key].fn);
+                    delete chatListeners[key];
+                }
+            });
+        }
+
+        function subscribeChat(key) {
+            if (chatListeners[key]) return;
+
+            const ref = db.ref(pathFor(key)).limitToLast(100);
+            const fn = snap => {
+                const data = snap.val() || {};
+                chatCache[key] = data;
+                if (!chatSeen[key]) chatSeen[key] = new Set();
+
+                const firstLoad = !chatReady[key];
+
+                if (firstLoad) {
+                    Object.keys(data).forEach(id => chatSeen[key].add(id));
+                    chatReady[key] = true;
+                    unread[key] = countPairingUnread(key);
+                    if (openChats.has(key)) renderChatBody(key);
+                    updateFab();
+                    renderAll();
+                    return;
+                }
+
+                Object.keys(data).forEach(id => {
+                    if (chatSeen[key].has(id)) return;
+                    chatSeen[key].add(id);
+
+                    const m = data[id];
+                    if (!m || isMine(m.senderPhone)) return;
+
+                    if (openChats.has(key) && !document.hidden) {
+                        markPairingSeen(key, msgTime(m));
+                    } else {
+                        unread[key] = (unread[key] || 0) + 1;
+                        notifyMessage('pairing', key, m);
+                    }
+                });
+
+                if (openChats.has(key)) renderChatBody(key);
+                updateFab();
+                renderAll();
+            };
+
+            ref.on('value', fn);
+            chatListeners[key] = { ref: ref, fn: fn };
+        }
+
+        function toggleChat(key) {
+            if (openChats.has(key)) {
+                openChats.delete(key);
+            } else {
+                openChats.add(key);
+                markPairingSeen(key);
+            }
+            renderAll();
+        }
+
+        function openPairingChat(key) {
+            openChats.add(key);
+            markPairingSeen(key);
+            renderAll();
+
+            setTimeout(() => {
+                const box = document.querySelector(`[data-chat-msgs="${key}"]`);
+                const card = box ? box.closest('article') : null;
+                if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 80);
+        }
+
+        function renderChatBody(key) {
+            const box = document.querySelector(`[data-chat-msgs="${key}"]`);
+            if (!box) return;
+
+            const msgs = Object.entries(chatCache[key] || {})
+                .map(([k, v]) => ({ ...v, id: k }))
+                .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+
+            if (!msgs.length) {
+                box.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-8">
+                        <div class="w-12 h-12 rounded-2xl bg-white border border-teal-100 flex items-center justify-center mb-2 shadow-sm">
+                            <i data-lucide="message-circle" class="w-5 h-5 text-teal-600"></i>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-600">Aucun message pour l'instant</p>
+                        <p class="text-[11px] text-slate-400">Dites bonjour pour démarrer la discussion.</p>
+                    </div>`;
+                safeCreateIcons();
+                return;
+            }
+
+            let lastDay = '';
+            box.innerHTML = msgs.map(m => {
+                const day = dayLabel(m.createdAt);
+                let sep = '';
+                if (day !== lastDay) {
+                    lastDay = day;
+                    sep = `<div class="flex justify-center my-2"><span class="px-2.5 py-0.5 rounded-full bg-white/90 border border-slate-200 text-[10px] font-semibold text-slate-500 shadow-sm">${esc(day)}</span></div>`;
+                }
+
+                const mine = isMine(m.senderPhone);
+                const isImage = m.type === 'image';
+                const body = isImage
+                    ? `<a href="${esc(m.imageUrl)}" target="_blank" rel="noopener" class="block">
+                           <img src="${esc(m.imageUrl)}" alt="Image" class="rounded-xl w-full max-h-52 object-cover">
+                       </a>`
+                    : `<p class="text-[13px] leading-relaxed whitespace-pre-wrap break-words px-1">${esc(m.text)}</p>`;
+
+                return `${sep}
+                    <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-[82%] ${mine ? 'chat-bubble-me' : 'chat-bubble-other'} ${isImage ? 'p-1.5' : 'px-2.5 py-2'}">
+                            ${mine ? '' : `<p class="text-[10px] font-bold text-teal-700 px-1.5 pt-0.5 mb-0.5">${esc(m.senderName || '')}</p>`}
+                            ${body}
+                            <p class="text-[10px] mt-1 px-1 text-right ${mine ? 'text-teal-100' : 'text-slate-400'}">${timeShort(m.createdAt)}</p>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            box.scrollTop = box.scrollHeight;
+            safeCreateIcons();
+        }
+
+        async function pushMessage(key, payload) {
+            const p = state.pairings[key];
+            if (!p || !isParticipant(p)) {
+                return toast('Vous ne pouvez écrire que dans vos jumelages.', false);
+            }
+
+            await db.ref(pathFor(key)).push({
+                ...payload,
+                senderPhone: profile.fullAccountNumber,
+                senderName: profile.fullName,
+                createdAt: new Date().toISOString(),
+                createdAtMs: firebase.database.ServerValue.TIMESTAMP
+            });
+        }
+
+        async function sendChatText(key) {
+            const input = document.querySelector(`[data-chat-input="${key}"]`);
+            const text = (input ? input.value : '').trim();
+            if (!text) return;
+
+            try {
+                await pushMessage(key, { type: 'text', text: text });
+                chatDrafts[key] = '';
+                if (input) {
+                    input.value = '';
+                    autoGrow(input);
+                }
+            } catch (err) {
+                toast('Message non envoyé. Réessayez.', false);
+            }
+        }
+
+        async function sendChatImage(key, file) {
+            if (!file || chatUploading.has(key)) return;
+
+            if (!file.type.startsWith('image/')) {
+                return toast('Seules les images sont acceptées.', false);
+            }
+            if (file.size > CHAT_MAX_IMAGE_MB * 1024 * 1024) {
+                return toast(`Image trop lourde (maximum ${CHAT_MAX_IMAGE_MB} Mo).`, false);
+            }
+
+            chatUploading.add(key);
+            toast('Envoi de l\'image...');
+
+            try {
+                const form = new FormData();
+                form.append('file', file);
+                form.append('upload_preset', CLOUDINARY_PRESET);
+
+                const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, {
+                    method: 'POST',
+                    body: form
+                });
+                const data = await res.json();
+                if (!res.ok || !data.secure_url) throw new Error('UPLOAD_FAILED');
+
+                await pushMessage(key, { type: 'image', imageUrl: data.secure_url });
+            } catch (err) {
+                console.warn('[MaTontine] Envoi image :', err);
+                toast('Impossible d\'envoyer l\'image. Vérifiez la connexion et le preset Cloudinary.', false);
+            } finally {
+                chatUploading.delete(key);
+            }
+        }
+
+        // ============================================================
+        // 13. COMMUNAUTÉ : NON-LUS
+        // ============================================================
+        function cleDerniereLectureGroupe(uid) {
+            return `matontine_groupe_last_read_${uid}`;
+        }
+
+        function lireDerniereLectureGroupe(uid) {
+            try {
+                return Number(localStorage.getItem(cleDerniereLectureGroupe(uid)) || 0);
+            } catch (e) {
+                return 0;
+            }
+        }
+
+        function marquerGroupeCommeLu(uid) {
+            if (!uid) return;
+            try {
+                localStorage.setItem(cleDerniereLectureGroupe(uid), String(Date.now()));
+            } catch (e) {}
+            messagesGroupeNonLus = 0;
+            compteurGroupePrecedent = 0;
+            updateFab();
+        }
+
+        function subscribeCommunity() {
+            if (communityRef || !profile) return;
+
+            messagesGroupeNonLus = 0;
+            compteurGroupePrecedent = 0;
+            updateFab();
+
+            communityRef = db.ref(COMMUNITY_PATH).limitToLast(MAX_COMMUNITY);
+            communityRef.on('value', snap => {
+                const messages = snap.val() || {};
+                const derniereLecture = lireDerniereLectureGroupe(profile.uid);
+                let nonLus = 0;
+                let dernierMessage = null;
+
+                Object.values(messages).forEach(msg => {
+                    if (!msg) return;
+                    if (isMine(msg.senderPhone)) return;
+                    if (msgTime(msg) > derniereLecture) {
+                        nonLus++;
+                        dernierMessage = msg;
+                    }
+                });
+
+                const difference = nonLus - compteurGroupePrecedent;
+
+                messagesGroupeNonLus = nonLus;
+                updateFab();
+
+                if (difference > 0 && dernierMessage) {
+                    notifyMessage('community', null, dernierMessage);
+                }
+
+                compteurGroupePrecedent = nonLus;
+            }, error => {
+                console.error('Erreur surveillance communauté :', error);
+            });
+        }
+
+        // ============================================================
+        // 14. NOTIFICATIONS ROUGES & BADGE WHATSAPP
+        // ============================================================
+        function previewOf(m) {
+            if (m.type === 'image') return '📷 Photo envoyée';
+            const t = String(m.text || '').trim();
+            return t.length > 90 ? t.slice(0, 90) + '…' : t;
+        }
+
+        function notifyMessage(kind, key, m) {
+            const container = $('notif-container');
+            if (!container) return;
+
+            while (container.children.length >= NOTIF_MAX) container.firstElementChild.remove();
+
+            const where = kind === 'community' ? 'Communauté' : 'Jumelage';
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'notif-card text-left';
+            card.innerHTML = `
+                <span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-[10px] uppercase tracking-wider font-bold text-rose-100">${where} · nouveau message</span>
+                    <span class="block text-sm font-extrabold truncate">${esc(m.senderName || 'Membre')}</span>
+                    <span class="block text-xs text-rose-50 truncate">${esc(previewOf(m))}</span>
+                </span>
+                <span class="notif-bar"></span>`;
+
+            card.addEventListener('click', () => {
+                card.remove();
+                if (kind === 'community') {
+                    if (profile && profile.uid) marquerGroupeCommeLu(profile.uid);
+                    window.location.href = 'discussion.html';
+                } else {
+                    openPairingChat(key);
+                }
+            });
+
+            container.appendChild(card);
+            safeCreateIcons();
+
+            void card.offsetWidth;
+            card.classList.add('show');
+
+            setTimeout(() => {
+                if (!card.isConnected) return;
+                card.classList.remove('show');
+                card.classList.add('hide');
+                setTimeout(() => card.remove(), 300);
+            }, NOTIF_MS);
+        }
+
+        function updateFab() {
+            const pairingUnread = Object.values(unread).reduce((a, b) => a + (b || 0), 0);
+            const total = messagesGroupeNonLus + pairingUnread;
+            const badge = $('fab-badge');
+            const fab = $('fab');
+            if (!badge || !fab) return;
+
+            badge.textContent = total > 99 ? '99+' : String(total);
+            badge.classList.toggle('visible', total > 0);
+            fab.classList.toggle('fab-unread', total > 0);
+        }
+
+        // ============================================================
+        // 15. LOGO WHATSAPP FLOTTANT (déplaçable)
+        // ============================================================
+        const FAB_SIZE = 60;
+        const FAB_EDGE = 12;
+        let fabDrag = null;
+        let fabJustDragged = false;
+
+        function clampFab(x, y) {
+            return {
+                x: Math.min(window.innerWidth - FAB_SIZE - 4, Math.max(4, x)),
+                y: Math.min(window.innerHeight - FAB_SIZE - 4, Math.max(4, y))
+            };
+        }
+
+        function setFabPos(x, y, save) {
+            const fab = $('fab');
+            const p = clampFab(x, y);
+            fab.style.left = p.x + 'px';
+            fab.style.top = p.y + 'px';
+            if (save) localStorage.setItem(FAB_POS_KEY, JSON.stringify(p));
+        }
+
+        function snapFab() {
+            const fab = $('fab');
+            const x = fab.offsetLeft;
+            const y = fab.offsetTop;
+            const snapX = x + FAB_SIZE / 2 < window.innerWidth / 2
+                ? FAB_EDGE
+                : window.innerWidth - FAB_SIZE - FAB_EDGE;
+            fab.classList.add('fab-anim');
+            setFabPos(snapX, y, true);
+            setTimeout(() => fab.classList.remove('fab-anim'), 320);
+        }
+
+        function placeFab() {
+            let saved = null;
+            try { saved = JSON.parse(localStorage.getItem(FAB_POS_KEY)); } catch (e) {}
+            const x = saved && Number.isFinite(saved.x) ? saved.x : window.innerWidth - FAB_SIZE - FAB_EDGE;
+            const y = saved && Number.isFinite(saved.y) ? saved.y : Math.round(window.innerHeight * 0.55);
+            setFabPos(x, y, false);
+        }
+
+        function initFab() {
+            const fab = $('fab');
+
+            fab.addEventListener('pointerdown', e => {
+                fabJustDragged = false;
+                fabDrag = {
+                    id: e.pointerId,
+                    sx: e.clientX,
+                    sy: e.clientY,
+                    ox: fab.offsetLeft,
+                    oy: fab.offsetTop,
+                    moved: false
+                };
+                fab.setPointerCapture(e.pointerId);
+            });
+
+            fab.addEventListener('pointermove', e => {
+                if (!fabDrag || e.pointerId !== fabDrag.id) return;
+                const dx = e.clientX - fabDrag.sx;
+                const dy = e.clientY - fabDrag.sy;
+                if (!fabDrag.moved && Math.hypot(dx, dy) < 6) return;
+                fabDrag.moved = true;
+                setFabPos(fabDrag.ox + dx, fabDrag.oy + dy, false);
+            });
+
+            fab.addEventListener('pointerup', e => {
+                if (!fabDrag || e.pointerId !== fabDrag.id) return;
+                const moved = fabDrag.moved;
+                fabDrag = null;
+                if (moved) {
+                    fabJustDragged = true;
+                    snapFab();
+                }
+            });
+
+            fab.addEventListener('pointercancel', () => { fabDrag = null; });
+
+            fab.addEventListener('click', e => {
+                if (fabJustDragged) {
+                    e.preventDefault();
+                    fabJustDragged = false;
+                    return;
+                }
+                if (profile && profile.uid) {
+                    marquerGroupeCommeLu(profile.uid);
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                setFabPos(fab.offsetLeft, fab.offsetTop, false);
+            });
+        }
+
+        // ============================================================
+        // 16. FILTRES
+        // ============================================================
+        function getMyContributions() {
+            return Object.entries(state.contributions)
+                .map(([k, v]) => ({ ...v, id: (v && v.id) || k }))
+                .filter(c => (amountOf(c) > 0 || (isReferralWithdrawal(c) && totalReturnOf(c) > 0)) && isMine(phoneOf(c)))
+                .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        }
+
+        function getMyPairings() {
+            return Object.entries(state.pairings)
+                .map(([k, v]) => ({ ...v, id: (v && v.id) || k }))
+                .filter(p => isActiveStatus(p.status))
+                .filter(p => isParticipant(p))
+                .map(p => ({ ...p, iAmPayer: isMine(p.contributor && p.contributor.fullAccountNumber) }))
+                .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        }
+
+        // ============================================================
+        // 17. RENDU
+        // ============================================================
+        function renderReferralBalance() {
+            const el = $('parrainage-balance-badge');
+            if (!el || !profile) return;
+
+            let totalEarned = 0;
+            Object.values(state.referralBonuses || {}).forEach(b => {
+                if (isMyBonus(b)) totalEarned += num(b.bonusAmount);
+            });
+
+            let totalWithdrawn = 0;
+            Object.values(state.referralWithdrawals || {}).forEach(w => {
+                if (isMyWithdrawal(w) && w.status !== 'CANCELLED') totalWithdrawn += num(w.amount);
+            });
+
+            const available = Math.max(0, totalEarned - totalWithdrawn);
+            el.textContent = fcfa(available);
+        }
+
+        function renderNow() {
+            if (!profile) return;
+
+            const active = document.activeElement;
+            const focusKey = active && active.dataset ? active.dataset.chatInput : null;
+            const caret = focusKey && active.selectionStart != null ? active.selectionStart : null;
+
+            const now = Date.now();
+            const mine = getMyContributions();
+            const pairs = getMyPairings();
+
+            renderTotals(mine);
+            renderReferralBalance();
+            renderSuspension(now);
+            renderPairings(pairs, now);
+            renderContributions(mine, now);
+            syncChatSubscriptions(pairs);
+
+            openChats.forEach(key => renderChatBody(key));
+            document.querySelectorAll('[data-chat-input]').forEach(autoGrow);
+            safeCreateIcons();
+            updateFab();
+
+            if (focusKey) {
+                const el = document.querySelector(`[data-chat-input="${focusKey}"]`);
+                if (el) {
+                    el.focus();
+                    if (caret != null) el.setSelectionRange(caret, caret);
+                }
+            }
+        }
+
+        function renderTotals(list) {
+            // Un retrait de parrainage n'est jamais une contribution : il ne compte que dans « À recevoir »
+            const contributions = list.filter(c => !isReferralWithdrawal(c));
+            let contribue = 0;
+            let recevoir = 0;
+            list.forEach(c => {
+                if (!isReferralWithdrawal(c)) contribue += amountOf(c);
+                recevoir += totalReturnOf(c);
+            });
+            $('stat-total-contribue').textContent = money(contribue);
+            $('stat-total-recevoir').textContent = money(recevoir);
+            $('stat-total-contribue-sub').textContent = contributions.length
+                ? `${contributions.length} contribution${contributions.length > 1 ? 's' : ''} enregistrée${contributions.length > 1 ? 's' : ''}.`
+                : 'Aucune contribution pour le moment.';
+        }
+
+        function renderSuspension(now) {
+            const s = state.suspended[digitsOnly(profile.fullAccountNumber)];
+            const left = s && s.until ? new Date(s.until).getTime() - now : 0;
+            $('suspension-banner').classList.toggle('hidden', left <= 0);
+            if (left > 0) $('suspension-timer').textContent = duration(left);
+        }
+
+        function renderPairings(list, now) {
+            const container = $('pairings-list');
+            const empty = $('pairings-empty');
+            const badge = $('pairings-count-badge');
+
+            badge.textContent = String(list.length);
+            badge.classList.toggle('hidden', list.length === 0);
+
+            if (!list.length) {
+                container.innerHTML = '';
+                container.classList.add('hidden');
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            container.classList.remove('hidden');
+
+            container.innerHTML = list.map(p => {
+                const isPayer = p.iAmPayer;
+                const other = (isPayer ? p.receiver : p.contributor) || {};
+                const payout = (p.receiver && p.receiver.payoutNumber) || p.receiverPayoutNumber || '—';
+                const pending = p.status === 'PENDING_PAYMENT';
+                const deposited = p.status === 'DEPOSIT_SENT';
+                const left = pending ? Math.max(0, new Date(p.expiresAt).getTime() - now) : 0;
+                const chatOpen = openChats.has(p.id);
+                const initial = (other.fullName || '?').trim().charAt(0).toUpperCase() || '?';
+                const unreadCount = unread[p.id] || 0;
+
+                const iconWrap = isPayer
+                    ? '<span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0"><i data-lucide="arrow-up-right" class="w-4 h-4"></i></span>'
+                    : '<span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0"><i data-lucide="arrow-down-left" class="w-4 h-4"></i></span>';
+
+                const deadline = pending
+                    ? `<span class="px-2 py-1 rounded-lg bg-teal-950 text-amber-300 text-[10px] font-extrabold tabular-nums whitespace-nowrap">⏱ <span data-expires="${esc(p.expiresAt)}">${duration(left)}</span></span>`
+                    : '';
+
+                const info = `
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="compact-info col-span-2">
+                            <p class="compact-label">${isPayer ? 'Bénéficiaire' : 'Contributeur'}</p>
+                            <p class="text-xs font-bold text-slate-900 truncate">${esc(other.fullName || '—')}</p>
+                        </div>
+                        ${isPayer ? `
+                        <div class="compact-info">
+                            <p class="compact-label">Réception</p>
+                            <p class="text-xs font-bold text-teal-800 truncate">${esc(payout)}</p>
+                        </div>` : ''}
+                        <div class="compact-info ${isPayer ? '' : 'col-span-2'}">
+                            <p class="compact-label">Joignable</p>
+                            <p class="text-xs font-bold text-rose-700 truncate">${esc(other.emergencyNumber || '—')}</p>
+                        </div>
+                    </div>`;
+
+                let action;
+                if (isPayer) {
+                    action = pending
+                        ? `<button type="button" data-action="deposit" data-id="${esc(p.id)}"
+                                class="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0f766e] to-[#064e3b] text-white text-xs font-extrabold shadow-md shadow-emerald-900/15 transition-all cursor-pointer active:scale-[0.98]">
+                                J'ai effectué le dépôt
+                           </button>`
+                        : '<p class="text-[11px] font-semibold text-teal-800 text-center py-2.5 bg-teal-50 rounded-xl">Dépôt signalé · en attente de validation</p>';
+                } else {
+                    action = deposited
+                        ? `<button type="button" data-action="validate" data-id="${esc(p.id)}"
+                                class="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-emerald-950 text-xs font-extrabold shadow-md shadow-amber-900/20 transition-all cursor-pointer active:scale-[0.98]">
+                                Valider la réception
+                           </button>`
+                        : '<p class="text-[11px] italic text-slate-500 text-center py-2.5 bg-slate-50 rounded-xl">En attente du dépôt du contributeur</p>';
+                }
+
+                const chatToggle = `
+                    <button type="button" data-action="chat-toggle" data-id="${esc(p.id)}" title="${chatOpen ? 'Fermer la discussion' : 'Ouvrir la discussion'}"
+                            class="relative shrink-0 w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${chatOpen ? 'bg-teal-800 border-teal-800 text-white' : 'bg-white border-teal-200 text-teal-800 hover:bg-teal-50'}">
+                        <i data-lucide="${chatOpen ? 'x' : 'message-circle'}" class="w-4 h-4"></i>
+                        ${!chatOpen && unreadCount > 0 ? `<span class="absolute -top-1.5 -right-1.5 min-w-[1.25rem] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-white">${unreadCount}</span>` : ''}
+                    </button>`;
+
+                const chatPanel = chatOpen
+                    ? `<div class="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm">
+                           <div class="flex items-center gap-2.5 px-3 py-2.5 bg-gradient-to-r from-teal-50 to-amber-50/60 border-b border-slate-100">
+                               <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-teal-700 to-teal-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${esc(initial)}</span>
+                               <div class="min-w-0 flex-1">
+                                   <p class="text-xs font-extrabold text-slate-900 truncate">${esc(other.fullName || 'Membre')}</p>
+                                   <p class="text-[10px] text-slate-500">Discussion du jumelage</p>
+                               </div>
+                           </div>
+                           <div data-chat-msgs="${esc(p.id)}" class="chat-wall h-60 overflow-y-auto px-3 py-3 space-y-2"></div>
+                           <div class="flex items-end gap-2 p-2.5 border-t border-slate-100 bg-white">
+                               <label class="shrink-0 w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center cursor-pointer hover:bg-teal-50 transition" title="Envoyer une image">
+                                   <i data-lucide="image" class="w-4 h-4 text-teal-700"></i>
+                                   <input type="file" accept="image/*" class="hidden" data-chat-file="${esc(p.id)}">
+                               </label>
+                               <textarea rows="1" data-chat-input="${esc(p.id)}" placeholder="Votre message..."
+                                         class="flex-1 min-w-0 resize-none max-h-28 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition">${esc(chatDrafts[p.id] || '')}</textarea>
+                               <button type="button" data-action="chat-send" data-id="${esc(p.id)}"
+                                       class="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-[#0f766e] to-[#064e3b] text-white flex items-center justify-center shadow-md shadow-emerald-900/20 transition-all cursor-pointer active:scale-95">
+                                   <i data-lucide="send" class="w-4 h-4"></i>
+                               </button>
+                           </div>
+                       </div>`
+                    : '';
+
+                return `
+                    <article class="bg-white/95 rounded-2xl p-4 border border-slate-100 shadow-sm shadow-emerald-950/5 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                ${iconWrap}
+                                <div class="min-w-0">
+                                    <p class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 leading-none">${isPayer ? 'Vous payez' : 'Vous recevez'}</p>
+                                    <p class="text-base font-extrabold text-slate-900 leading-tight mt-0.5">${money(p.amount)}</p>
+                                </div>
+                            </div>
+                            ${deadline}
+                        </div>
+
+                        ${info}
+
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1 min-w-0">${action}</div>
+                            ${chatToggle}
+                        </div>
+
+                        ${chatPanel}
+                    </article>`;
+            }).join('');
+        }
+
+        function contribStatus(c, now) {
+            if (isReferralWithdrawal(c)) {
+                if (receivedLeft(c) <= 0) {
+                    return { label: 'Retrait de parrainage · versé', cls: 'bg-emerald-950 text-amber-300 border-emerald-800' };
+                }
+                if (num(c.receiveMatched) > 0) {
+                    return { label: 'Retrait de parrainage · jumelé', cls: 'bg-teal-50 text-teal-800 border-teal-200' };
+                }
+                return { label: 'Retrait de parrainage · en cours de jumelage', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+            }
+
+            if (c.progressStartedAt) {
+                const isCycleDone = now >= cycleEndMs(c);
+                const isFullyPaid = receivedLeft(c) <= 0;
+
+                if (isCycleDone && isFullyPaid) {
+                    return { label: 'Contribution terminée · fonds déjà tout versés', cls: 'bg-emerald-950 text-amber-300 border-emerald-800' };
+                }
+                if (!isCycleDone) {
+                    return { label: 'Cycle en cours', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+                }
+                return { label: 'Cycle terminé · réception en attente', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+            }
+            if (num(c.matchedAmount) > 0) return { label: 'Jumelée · dépôt à effectuer', cls: 'bg-teal-50 text-teal-800 border-teal-200' };
+            return { label: 'En attente de jumelage', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+        }
+
+        function renderContributions(list, now) {
+            const container = $('contributions-list');
+            const empty = $('contributions-empty');
+            const badge = $('contributions-count-badge');
+
+            badge.textContent = String(list.length);
+            badge.classList.toggle('hidden', list.length === 0);
+
+            if (!list.length) {
+                container.innerHTML = '';
+                container.classList.add('hidden');
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            container.classList.remove('hidden');
+
+            container.innerHTML = list.map(c => {
+                const isWithdrawal = isReferralWithdrawal(c);
+                const cms = cycleMsOf(c);
+                const started = !!c.progressStartedAt;
+                const pct = started && !isWithdrawal ? clamp((now - new Date(c.progressStartedAt).getTime()) / cms * 100) : 0;
+                const status = contribStatus(c, now);
+                const cancellable = isCancellable(c, now);
+                const cancelLeft = Math.max(0, createdMs(c) + CANCEL_WINDOW_MS - now);
+                const isCompleted = isWithdrawal
+                    ? receivedLeft(c) <= 0
+                    : (started && now >= cycleEndMs(c) && receivedLeft(c) <= 0);
+
+                const cancelBlock = (!isWithdrawal && cancellable)
+                    ? `<div class="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3">
+                           <p class="text-xs font-semibold text-amber-800">Annulable encore <span data-cancel-until="${esc(c.createdAt)}" class="font-extrabold tabular-nums">${Math.ceil(cancelLeft / 1000)}s</span>. Sans annulation, elle sera acceptée.</p>
+                           <button type="button" data-action="cancel" data-id="${esc(c.id)}"
+                                   class="shrink-0 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-[0.98]">
+                               Annuler
+                           </button>
+                       </div>`
+                    : '';
+
+                const completedBanner = isCompleted
+                    ? `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 flex items-center gap-2 text-emerald-900">
+                           <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                           <p class="text-xs font-extrabold">${isWithdrawal ? 'Retrait de parrainage terminé — tous les fonds ont été versés.' : 'Contribution terminée — tous les fonds ont déjà été versés.'}</p>
+                       </div>`
+                    : '';
+
+                const progress = isWithdrawal
+                    ? `<p class="text-[11px] text-slate-500">Retrait issu de vos bonus de parrainage · prêt pour le jumelage automatique avec un contributeur.</p>`
+                    : (started
+                        ? `<div>
+                               <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
+                                   <span>Début : <strong class="text-slate-700">${dateShort(c.progressStartedAt)}</strong></span>
+                                   <span class="font-extrabold text-teal-800" data-start="${esc(c.progressStartedAt)}" data-cycle-ms="${cms}">${pct.toFixed(0)}%</span>
+                               </div>
+                               <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                   <div class="progress-shimmer h-full rounded-full bg-gradient-to-r from-[#0f766e] via-teal-500 to-amber-400 transition-all duration-500"
+                                        data-bar data-start="${esc(c.progressStartedAt)}" data-cycle-ms="${cms}" style="width:${pct}%"></div>
+                               </div>
+                           </div>`
+                        : '<p class="text-[11px] text-slate-400">La progression démarre après la validation du premier dépôt par le récepteur.</p>');
+
+                return `
+                    <article class="bg-white/95 rounded-3xl p-5 border border-slate-100 shadow-md shadow-emerald-950/5 hover:shadow-lg transition-all space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">${isWithdrawal ? 'Retrait de parrainage' : 'Contribution'}</p>
+                                <p class="text-xl font-extrabold text-slate-900 mt-0.5">${money(isWithdrawal ? totalReturnOf(c) : amountOf(c))}</p>
+                                ${isWithdrawal ? '' : `<p class="text-[11px] text-slate-500 mt-0.5">Déjà versé : <strong class="text-slate-700">${money(num(c.confirmedPaidAmount))}</strong></p>`}
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full border text-[11px] font-bold ${status.cls}">${esc(status.label)}</span>
+                        </div>
+
+                        ${cancelBlock}
+
+                        <div class="flex items-center justify-between rounded-2xl bg-gradient-to-r from-teal-50/70 to-amber-50/70 border border-slate-200/70 px-4 py-2.5">
+                            <div>
+                                <p class="text-[10px] uppercase tracking-wider font-semibold text-slate-500">À recevoir</p>
+                                <p class="text-base font-extrabold text-teal-800">${money(totalReturnOf(c))}</p>
+                                <p class="text-[11px] text-slate-500">Déjà reçu : <strong class="text-slate-700">${money(num(c.receivedAmount))}</strong></p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-[10px] uppercase tracking-wider font-semibold text-slate-500">${isWithdrawal ? 'Source' : 'Cycle &amp; Gain'}</p>
+                                <p class="text-xs font-bold text-amber-700">${isWithdrawal ? 'Bonus Parrainage' : `${cycleDaysOf(c)}j (+${rateOf(c)}%)`}</p>
+                            </div>
+                        </div>
+
+                        ${completedBanner}
+                        ${progress}
+                        <p class="text-[11px] text-slate-400">Créée le ${dateShort(c.createdAt)} · Réf. ${esc(c.id)}</p>
+                    </article>`;
+            }).join('');
+        }
+
+        // ============================================================
+        // 18. MISE À JOUR CHAQUE SECONDE
+        // ============================================================
+        function tick() {
+            if (!profile) return;
+            const now = Date.now();
+            let refresh = false;
+
+            document.querySelectorAll('[data-cancel-until]').forEach(el => {
+                const left = new Date(el.dataset.cancelUntil).getTime() + CANCEL_WINDOW_MS - now;
+                if (left <= 0) refresh = true;
+                else el.textContent = Math.ceil(left / 1000) + 's';
+            });
+
+            document.querySelectorAll('[data-expires]').forEach(el => {
+                el.textContent = duration(Math.max(0, new Date(el.dataset.expires).getTime() - now));
+            });
+
+            document.querySelectorAll('[data-start]').forEach(el => {
+                const pct = clamp((now - new Date(el.dataset.start).getTime()) / Number(el.dataset.cycleMs) * 100);
+                if (el.hasAttribute('data-bar')) el.style.width = pct.toFixed(2) + '%';
+                else el.textContent = pct.toFixed(0) + '%';
+            });
+
+            renderSuspension(now);
+            updateFab();
+
+            if (refresh) renderAll();
+
+            Object.entries(state.pairings).forEach(([id, p]) => {
+                if (p && p.status === 'PENDING_PAYMENT' && new Date(p.expiresAt).getTime() <= now) {
+                    expirePairing(id);
+                }
+            });
+
+            if (now - lastMatchingRun >= MATCHING_INTERVAL_MS) scheduleMatching(true);
+        }
+
+        // ============================================================
+        // 19. ACTIONS, ÉVÉNEMENTS & NAVIGATION
+        // ============================================================
+        document.addEventListener('click', e => {
+            const el = e.target.closest('[data-action]');
+            if (!el) return;
+            const id = el.dataset.id;
+            switch (el.dataset.action) {
+                case 'deposit': markDeposit(id); break;
+                case 'validate': validateReceipt(id); break;
+                case 'cancel': cancelContribution(id); break;
+                case 'chat-toggle': toggleChat(id); break;
+                case 'chat-send': sendChatText(id); break;
+            }
+        });
+
+        document.addEventListener('input', e => {
+            const key = e.target.dataset && e.target.dataset.chatInput;
+            if (key) {
+                chatDrafts[key] = e.target.value;
+                autoGrow(e.target);
+            }
+        });
+
+        document.addEventListener('keydown', e => {
+            const key = e.target.dataset && e.target.dataset.chatInput;
+            if (key && e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendChatText(key);
+            }
+        });
+
+        document.addEventListener('change', e => {
+            const key = e.target.dataset && e.target.dataset.chatFile;
+            if (!key) return;
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            sendChatImage(key, file);
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                openChats.forEach(key => markPairingSeen(key));
+                renderAll();
+            }
+        });
+
+        window.addEventListener('storage', e => {
+            if (profile && e.key === cleDerniereLectureGroupe(profile.uid)) {
+                messagesGroupeNonLus = 0;
+                compteurGroupePrecedent = 0;
+                updateFab();
+            }
+        });
+
+        function toggleMobileMenu() {
+            const menu = $('mobile-menu');
+            const isHidden = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !isHidden);
+            $('icon-menu-open').classList.toggle('hidden', isHidden);
+            $('icon-menu-close').classList.toggle('hidden', isHidden);
+            $('mobile-menu-btn').setAttribute('aria-expanded', String(isHidden));
+        }
+
+        async function logoutUser() {
+            try { if (auth) await auth.signOut(); } catch (e) {}
+            localStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem('matontine_current_user');
+            window.location.href = 'index.html';
+        }
+
+        const copyBtn = $('btn-copy-referral');
+        if (copyBtn) {
+            copyBtn.addEventListener('click', async () => {
+                const code = (profile && profile.referralCode) || '';
+                if (!code) return toast('Code de parrainage indisponible.', false);
+                try {
+                    await navigator.clipboard.writeText(code);
+                    toast('Code de parrainage copié !');
+                } catch (e) {
+                    toast('Copie impossible. Code : ' + code, false);
+                }
+            });
+        }
+
+        $('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
+        $('btn-logout').addEventListener('click', logoutUser);
+        $('btn-logout-mobile').addEventListener('click', logoutUser);
+        document.querySelectorAll('[data-close-menu]').forEach(a => {
+            a.addEventListener('click', () => $('mobile-menu').classList.add('hidden'));
+        });
+
+        // ============================================================
+        // 20. DÉMARRAGE
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            safeCreateIcons();
+            placeFab();
+            initFab();
+
+            if (!auth || !db) {
+                toast('Connexion à Firebase impossible. Rechargez la page.', false);
+                return;
+            }
+
+            auth.onAuthStateChanged(async user => {
+                if (!user) {
+                    localStorage.removeItem(SESSION_KEY);
+                    window.location.href = 'matontine.html';
+                    return;
+                }
+                try {
+                    await loadProfile(user.uid);
+                } catch (err) {
+                    console.error('[MaTontine] Erreur chargement profil :', err);
+                    toast('Impossible de charger votre profil. Rechargez la page.', false);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

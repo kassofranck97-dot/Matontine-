@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaTontine - Mon compte</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+    </script>
+
+    <style>
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0; background-color: #f8fafc; color: #1e293b;
+        }
+        .bg-decor {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.09) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.10) 0px, transparent 50%);
+        }
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-animate { animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .nav-link {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 600; color: #475569;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .nav-link:hover { color: #115e59; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+        .nav-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+            box-shadow: 0 4px 10px rgba(6, 78, 59, 0.2);
+            border: 1px solid rgba(251, 191, 36, 0.5);
+        }
+        .nav-logout {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 700; color: #be123c;
+            background: #fff1f2; border: 1px solid #fecdd3;
+            cursor: pointer; transition: all 0.2s; white-space: nowrap; margin-left: 0.25rem;
+        }
+        .nav-logout:hover { background: #ffe4e6; }
+        .mobile-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem 1rem; border-radius: 0.75rem;
+            font-size: 0.875rem; font-weight: 600; color: #334155; transition: all 0.2s;
+        }
+        .mobile-link:hover { background: #f0fdfa; color: #115e59; }
+        .mobile-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+        }
+    </style>
+</head>
+<body class="bg-decor font-sans text-slate-800 antialiased min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <div class="fixed -top-24 -left-24 w-96 h-96 bg-teal-600/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed -bottom-24 -right-24 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-2 sm:px-0"></div>
+
+    <!-- BARRE DE NAVIGATION -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-emerald-950/10 shadow-sm shadow-emerald-950/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="h-16 sm:h-[70px] flex items-center justify-between gap-3">
+                <a href="accueil.html" class="inline-flex items-center gap-2.5 shrink-0 group">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#0f766e] to-[#064e3b] flex items-center justify-center shadow-md shadow-emerald-900/20 group-hover:scale-105 transition-transform">
+                        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 7v10"></path>
+                            <path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"></path>
+                        </svg>
+                    </div>
+                    <div class="leading-none">
+                        <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Ma<span class="text-amber-500">Tontine</span></span>
+                        <span class="hidden sm:block text-[10px] uppercase tracking-widest text-teal-700 font-semibold mt-0.5">Espace Membre</span>
+                    </div>
+                </a>
+
+                <nav class="hidden xl:flex items-center gap-1 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/70" aria-label="Navigation principale">
+                    <a href="accueil.html" class="nav-link"><i data-lucide="home" class="w-4 h-4 shrink-0"></i><span>Accueil</span></a>
+                    <a href="contribution.html" class="nav-link"><i data-lucide="circle-dollar-sign" class="w-4 h-4 shrink-0"></i><span>Contribution</span></a>
+                    <a href="accueil.html#jumelage-section" class="nav-link"><i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0"></i><span>Jumelage</span></a>
+                    <a href="discussion.html" class="nav-link"><i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i><span>Discussion</span></a>
+                    <a href="parrainage.html" class="nav-link"><i data-lucide="gift" class="w-4 h-4 shrink-0"></i><span>Parrainage</span></a>
+                    <a href="historique.html" class="nav-link"><i data-lucide="history" class="w-4 h-4 shrink-0"></i><span>Historique</span></a>
+                    <a href="compte.html" aria-current="page" class="nav-link nav-active"><i data-lucide="circle-user" class="w-4 h-4 shrink-0"></i><span>Compte</span></a>
+                    <a href="assistante.html" class="nav-link"><i data-lucide="bot" class="w-4 h-4 shrink-0"></i><span>Assistante</span></a>
+                    <button type="button" id="btn-logout" class="nav-logout"><i data-lucide="log-out" class="w-4 h-4 shrink-0"></i><span>Déconnexion</span></button>
+                </nav>
+
+                <button type="button" id="mobile-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu"
+                        class="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 transition-all cursor-pointer active:scale-95">
+                    <i id="icon-menu-open" data-lucide="menu" class="w-5 h-5"></i>
+                    <i id="icon-menu-close" data-lucide="x" class="w-5 h-5 hidden"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="xl:hidden hidden border-t border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-lg">
+            <nav class="max-w-5xl mx-auto px-4 py-4 space-y-1.5" aria-label="Navigation mobile">
+                <a href="accueil.html" class="mobile-link"><i data-lucide="home" class="w-4 h-4"></i><span>Accueil</span></a>
+                <a href="contribution.html" class="mobile-link"><i data-lucide="circle-dollar-sign" class="w-4 h-4"></i><span>Contribution</span></a>
+                <a href="accueil.html#jumelage-section" class="mobile-link"><i data-lucide="arrow-left-right" class="w-4 h-4"></i><span>Jumelage</span></a>
+                <a href="discussion.html" class="mobile-link"><i data-lucide="message-circle" class="w-4 h-4"></i><span>Discussion</span></a>
+                <a href="parrainage.html" class="mobile-link"><i data-lucide="gift" class="w-4 h-4"></i><span>Parrainage</span></a>
+                <a href="historique.html" class="mobile-link"><i data-lucide="history" class="w-4 h-4"></i><span>Historique</span></a>
+                <a href="compte.html" class="mobile-link mobile-active"><i data-lucide="circle-user" class="w-4 h-4"></i><span>Compte</span></a>
+                <a href="assistante.html" class="mobile-link"><i data-lucide="bot" class="w-4 h-4"></i><span>Assistante</span></a>
+                <div class="pt-2 mt-2 border-t border-slate-100">
+                    <button type="button" id="btn-logout-mobile"
+                            class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-bold transition-all cursor-pointer active:scale-[0.98]">
+                        <i data-lucide="log-out" class="w-4 h-4"></i><span>Déconnexion</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6 card-animate">
+
+        <!-- EN-TÊTE PROFIL -->
+        <section class="bg-gradient-to-br from-[#0f766e] via-[#0b5c52] to-[#064e3b] rounded-3xl p-6 sm:p-7 text-white shadow-xl shadow-emerald-950/15 relative overflow-hidden">
+            <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#fbbf24 1px, transparent 1px); background-size: 24px 24px;"></div>
+            <div class="relative z-10 flex items-center gap-4">
+                <div id="user-avatar" class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center text-emerald-950 font-extrabold text-2xl shadow-lg shrink-0">M</div>
+                <div class="min-w-0">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-amber-300 mb-1">
+                        Mon profil
+                    </span>
+                    <h1 id="header-fullname" class="text-xl sm:text-2xl font-extrabold truncate">Chargement…</h1>
+                    <p id="header-account" class="text-xs sm:text-sm text-teal-100/90 mt-0.5 truncate">—</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- INFORMATIONS DU COMPTE (APERÇU) -->
+        <section class="bg-white/95 rounded-3xl p-6 border border-slate-100 shadow-md shadow-emerald-950/5 space-y-4">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center shrink-0">
+                    <i data-lucide="user-round" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Informations enregistrées</h2>
+                    <p class="text-xs text-slate-500">Vos coordonnées visibles lors des jumelages.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Nom complet</p>
+                    <p id="view-fullname" class="text-sm font-extrabold text-slate-900 mt-1">—</p>
+                </div>
+                <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Code de parrainage</p>
+                    <p id="view-referral" class="text-sm font-extrabold text-amber-600 tracking-wider mt-1">—</p>
+                </div>
+                <div class="rounded-2xl bg-teal-50/70 border border-teal-200/70 p-4">
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-teal-700">Numéro de réception</p>
+                    <p id="view-payout" class="text-sm font-extrabold text-teal-950 mt-1">—</p>
+                </div>
+                <div class="rounded-2xl bg-rose-50/70 border border-rose-200/70 p-4">
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-rose-700">Numéro joignable</p>
+                    <p id="view-emergency" class="text-sm font-extrabold text-rose-950 mt-1">—</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- FORMULAIRE DE MODIFICATION -->
+        <section class="bg-white/95 rounded-3xl p-6 border border-slate-100 shadow-md shadow-emerald-950/5 space-y-5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+                    <i data-lucide="pencil-line" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Modifier mes numéros</h2>
+                    <p class="text-xs text-slate-500">Mettez à jour votre numéro de réception et votre numéro joignable.</p>
+                </div>
+            </div>
+
+            <form id="profile-form" class="space-y-4">
+                <div>
+                    <label for="input-payout" class="block text-xs font-bold text-slate-700 mb-1.5">
+                        Numéro de réception (Wave / Orange / MTN / Moov)
+                    </label>
+                    <div class="relative">
+                        <i data-lucide="wallet" class="w-4 h-4 text-teal-700 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input type="tel" id="input-payout" required placeholder="Ex : +2250700000000"
+                               class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition">
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">C'est le numéro sur lequel les autres membres vous enverront vos fonds.</p>
+                </div>
+
+                <div>
+                    <label for="input-emergency" class="block text-xs font-bold text-slate-700 mb-1.5">
+                        Numéro joignable (appel / WhatsApp)
+                    </label>
+                    <div class="relative">
+                        <i data-lucide="phone-call" class="w-4 h-4 text-rose-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input type="tel" id="input-emergency" required placeholder="Ex : +2250500000000"
+                               class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition">
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">Utilisé pour vous contacter rapidement en cas de jumelage.</p>
+                </div>
+
+                <button type="submit" id="btn-save"
+                        class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#0f766e] to-[#064e3b] hover:opacity-95 text-amber-300 text-sm font-extrabold shadow-lg shadow-emerald-900/20 transition cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>Enregistrer les modifications</span>
+                </button>
+            </form>
+        </section>
+    </main>
+
+    <footer class="py-6 text-center text-xs text-slate-400 relative z-10">
+        &copy; 2026 <span class="font-semibold text-slate-500">MaTontine</span>. Tous droits réservés.
+    </footer>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-1L0Oka24LwoneKwkf_Fb5nNzG8Nfers",
+            authDomain: "matontine-e146c.firebaseapp.com",
+            databaseURL: "https://matontine-e146c-default-rtdb.firebaseio.com",
+            projectId: "matontine-e146c",
+            storageBucket: "matontine-e146c.firebasestorage.app",
+            messagingSenderId: "94657493666",
+            appId: "1:94657493666:web:2784b87e008c31bb50b5fb"
+        };
+
+        const SESSION_KEY = 'matontine_session';
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        let profile = null;
+        let saving = false;
+
+        const $ = id => document.getElementById(id);
+
+        function safeCreateIcons() {
+            try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+        }
+
+        function digitsOnly(v) {
+            return String(v || '').replace(/\D+/g, '');
+        }
+
+        function toast(message, ok = true) {
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3.5 rounded-2xl shadow-xl border text-sm font-medium transition-all duration-300 opacity-0 -translate-y-2 ${
+                ok ? 'bg-emerald-950 text-white border-emerald-700' : 'bg-rose-600 text-white border-rose-500'
+            }`;
+            el.textContent = message;
+            $('toast-container').appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        function renderProfile() {
+            if (!profile) return;
+            const name = profile.fullName || 'Membre';
+            $('user-avatar').textContent = name.trim().charAt(0).toUpperCase() || 'M';
+            $('header-fullname').textContent = name;
+            $('header-account').textContent = profile.fullAccountNumber || '—';
+
+            $('view-fullname').textContent = name;
+            $('view-referral').textContent = profile.referralCode || '—';
+            $('view-payout').textContent = profile.payoutNumber || 'Non renseigné';
+            $('view-emergency').textContent = profile.emergencyNumber || 'Non renseigné';
+
+            $('input-payout').value = profile.payoutNumber || '';
+            $('input-emergency').value = profile.emergencyNumber || '';
+        }
+
+        async function loadProfile(uid) {
+            const snap = await db.ref('users').orderByChild('uid').equalTo(uid).once('value');
+            let entry = null;
+            snap.forEach(ch => { entry = { key: ch.key, data: ch.val() }; return true; });
+
+            if (!entry) {
+                toast('Profil introuvable. Veuillez vous reconnecter.', false);
+                await auth.signOut();
+                return;
+            }
+
+            profile = {
+                uid: uid,
+                accountKey: entry.key,
+                fullName: entry.data.fullName || 'Membre',
+                fullAccountNumber: entry.data.fullAccountNumber || '',
+                payoutNumber: entry.data.payoutNumber || '',
+                emergencyNumber: entry.data.emergencyNumber || '',
+                referralCode: entry.data.referralCode || ''
+            };
+
+            localStorage.setItem(SESSION_KEY, JSON.stringify(profile));
+            renderProfile();
+        }
+
+        async function saveNumbers(e) {
+            e.preventDefault();
+            if (!profile || saving) return;
+
+            const payoutNumber = ($('input-payout').value || '').trim();
+            const emergencyNumber = ($('input-emergency').value || '').trim();
+
+            if (digitsOnly(payoutNumber).length < 8) {
+                return toast('Veuillez saisir un numéro de réception valide (au moins 8 chiffres).', false);
+            }
+            if (digitsOnly(emergencyNumber).length < 8) {
+                return toast('Veuillez saisir un numéro joignable valide (au moins 8 chiffres).', false);
+            }
+
+            saving = true;
+            $('btn-save').disabled = true;
+
+            try {
+                await db.ref('users/' + profile.accountKey).update({
+                    payoutNumber: payoutNumber,
+                    emergencyNumber: emergencyNumber,
+                    updatedAt: new Date().toISOString()
+                });
+
+                profile.payoutNumber = payoutNumber;
+                profile.emergencyNumber = emergencyNumber;
+                localStorage.setItem(SESSION_KEY, JSON.stringify(profile));
+
+                renderProfile();
+                toast('Vos numéros ont été mis à jour avec succès !');
+            } catch (err) {
+                console.error('[MaTontine] Mise à jour impossible :', err);
+                toast('Impossible d\'enregistrer les modifications. Réessayez.', false);
+            } finally {
+                saving = false;
+                $('btn-save').disabled = false;
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = $('mobile-menu');
+            const isHidden = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !isHidden);
+            $('icon-menu-open').classList.toggle('hidden', isHidden);
+            $('icon-menu-close').classList.toggle('hidden', isHidden);
+            $('mobile-menu-btn').setAttribute('aria-expanded', String(isHidden));
+        }
+
+        async function logoutUser() {
+            try { await auth.signOut(); } catch (e) {}
+            localStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem('matontine_current_user');
+            window.location.href = 'index.html';
+        }
+
+        $('profile-form').addEventListener('submit', saveNumbers);
+        $('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
+        $('btn-logout').addEventListener('click', logoutUser);
+        $('btn-logout-mobile').addEventListener('click', logoutUser);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            safeCreateIcons();
+            auth.onAuthStateChanged(async user => {
+                if (!user) {
+                    localStorage.removeItem(SESSION_KEY);
+                    window.location.href = 'matontine.html';
+                    return;
+                }
+                try {
+                    await loadProfile(user.uid);
+                } catch (err) {
+                    console.error('[MaTontine] Erreur chargement profil :', err);
+                    toast('Impossible de charger votre profil. Rechargez la page.', false);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

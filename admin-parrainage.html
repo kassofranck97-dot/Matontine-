@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaTontine Admin - Bonus de Parrainage</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0; background-color: #f8fafc; color: #1e293b;
+        }
+        .bg-decor {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.10) 0px, transparent 50%);
+        }
+        #gate { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: #f8fafc; }
+        #gate.hidden { display: none; }
+    </style>
+</head>
+<body class="bg-decor min-h-screen flex flex-col">
+
+    <!-- ÉCRAN D'ACCÈS -->
+    <div id="gate">
+        <div id="gate-content" class="text-center px-4 w-full max-w-xs">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-950 text-amber-300 flex items-center justify-center mb-3">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <p id="gate-text" class="text-sm font-bold text-slate-700">Vérification de l'accès…</p>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-2 sm:px-0"></div>
+
+    <!-- BARRE SUPÉRIEURE -->
+    <header class="sticky top-0 z-30 bg-emerald-950 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center font-extrabold shadow">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+                <div class="leading-none">
+                    <span class="text-base sm:text-lg font-extrabold tracking-tight">Ma<span class="text-amber-400">Tontine</span> Admin</span>
+                    <span class="block text-[10px] uppercase tracking-widest text-teal-200 font-semibold mt-0.5">Gestion des bonus de parrainage</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="accueil.html" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition">Accueil</a>
+                <a href="parrainage.html" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold transition">Voir Parrainage</a>
+                <button type="button" id="btn-logout" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer">Déconnexion</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total bonus distribués</p>
+                <p id="stat-total-bonuses" class="text-2xl sm:text-3xl font-extrabold text-teal-800 mt-1">0 F</p>
+                <p id="stat-count-bonuses" class="text-xs text-slate-500 mt-1">0 opération(s)</p>
+            </div>
+            <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bonus ajoutés (Admin)</p>
+                <p id="stat-admin-bonuses" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0 F</p>
+                <p id="stat-admin-count" class="text-xs text-slate-500 mt-1">0 ajout(s) manuel(s)</p>
+            </div>
+            <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Retraits en cours</p>
+                <p id="stat-withdrawals" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0 F</p>
+                <p id="stat-withdrawals-count" class="text-xs text-slate-500 mt-1">0 retrait(s) non annulé(s)</p>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- CRÉDIT -->
+            <section class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-100 shadow-md space-y-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-extrabold text-slate-900">Créditer un bonus</h1>
+                        <p class="text-xs text-slate-500">Le montant saisi est crédité directement au solde de l'utilisateur.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="user-search" class="block text-xs font-bold text-slate-700 mb-1">Rechercher un membre (nom, téléphone ou code)</label>
+                    <input type="text" id="user-search" placeholder="Ex : Kouame, 0700..., MT..."
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600">
+                </div>
+
+                <div>
+                    <label for="user-select" class="block text-xs font-bold text-slate-700 mb-1">Membre bénéficiaire *</label>
+                    <select id="user-select"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600">
+                        <option value="">Chargement des membres...</option>
+                    </select>
+                </div>
+
+                <div id="selected-user-info" class="hidden rounded-2xl bg-teal-50 border border-teal-200 p-3.5 text-xs space-y-1.5">
+                    <p class="font-extrabold text-teal-950" id="sel-name">—</p>
+                    <p class="text-teal-800">Téléphone : <strong id="sel-phone">—</strong> · Code : <strong id="sel-code">—</strong></p>
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <div class="rounded-xl bg-white/70 p-2">
+                            <p class="text-[10px] uppercase font-bold text-teal-700">Bonus crédités</p>
+                            <p id="sel-earned" class="font-extrabold text-teal-950">0 F</p>
+                        </div>
+                        <div class="rounded-xl bg-white/70 p-2">
+                            <p class="text-[10px] uppercase font-bold text-teal-700">Retraits</p>
+                            <p id="sel-withdrawn" class="font-extrabold text-teal-950">0 F</p>
+                        </div>
+                        <div class="rounded-xl bg-emerald-950 p-2">
+                            <p class="text-[10px] uppercase font-bold text-amber-300">Solde dispo.</p>
+                            <p id="sel-balance" class="font-extrabold text-white">0 F</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="bonus-amount" class="block text-xs font-bold text-slate-700 mb-1">Montant du bonus (FCFA) *</label>
+                    <input type="number" id="bonus-amount" min="1" step="100" inputmode="numeric" placeholder="Ex : 15000"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-400/40 focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label for="bonus-note" class="block text-xs font-bold text-slate-700 mb-1">Motif / Note (optionnel)</label>
+                    <input type="text" id="bonus-note" placeholder="Ex : Nouveau bonus / Ajustement admin"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600">
+                </div>
+
+                <button type="button" id="btn-add-bonus"
+                        class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#0f766e] to-[#064e3b] hover:opacity-95 text-amber-300 text-sm font-extrabold shadow-lg shadow-emerald-900/20 transition cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+                    Créditer le bonus au solde
+                </button>
+            </section>
+
+            <!-- RETRAITS -->
+            <section class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-100 shadow-md space-y-4">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Retraits de parrainage</h2>
+                    <p class="text-xs text-slate-500">Un retrait non jumelé peut être annulé.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-400">
+                                <th class="py-2.5 pr-3">Membre</th>
+                                <th class="py-2.5 px-2">Statut</th>
+                                <th class="py-2.5 px-2 text-right">Montant</th>
+                                <th class="py-2.5 pl-2 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="withdrawals-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                    </table>
+                </div>
+                <p id="withdrawals-empty" class="hidden text-center text-xs text-slate-400 py-6">Aucun retrait.</p>
+            </section>
+
+            <!-- HISTORIQUE -->
+            <section class="lg:col-span-12 bg-white rounded-3xl p-6 border border-slate-100 shadow-md space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-extrabold text-slate-900">Historique des bonus</h2>
+                    <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                        <button type="button" data-filter="all" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-sm cursor-pointer">Tous</button>
+                        <button type="button" data-filter="ADMIN_MANUAL" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 cursor-pointer">Admin</button>
+                        <button type="button" data-filter="AUTO" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 cursor-pointer">Auto</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-400">
+                                <th class="py-2.5 pr-3">Parrain</th>
+                                <th class="py-2.5 px-2">Source / Détail</th>
+                                <th class="py-2.5 px-2 text-right">Montant</th>
+                                <th class="py-2.5 pl-2 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bonuses-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                    </table>
+                </div>
+                <p id="bonuses-empty" class="hidden text-center text-xs text-slate-400 py-8">Aucun bonus trouvé.</p>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-1L0Oka24LwoneKwkf_Fb5nNzG8Nfers",
+            authDomain: "matontine-e146c.firebaseapp.com",
+            databaseURL: "https://matontine-e146c-default-rtdb.firebaseio.com",
+            projectId: "matontine-e146c",
+            storageBucket: "matontine-e146c.firebasestorage.app",
+            messagingSenderId: "94657493666",
+            appId: "1:94657493666:web:2784b87e008c31bb50b5fb"
+        };
+
+        const SESSION_KEY = 'matontine_session';
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        let users = {};
+        let bonuses = {};
+        let withdrawals = {};
+        let contributions = {};
+        let currentFilter = 'all';
+        let adding = false;
+        let listening = false;
+
+        const $ = id => document.getElementById(id);
+
+        function digitsOnly(v) { return String(v || '').replace(/\D+/g, ''); }
+
+        function samePhone(a, b) {
+            const x = digitsOnly(a), y = digitsOnly(b);
+            if (!x || !y) return false;
+            return x === y || (x.length >= 8 && y.length >= 8 && x.slice(-8) === y.slice(-8));
+        }
+
+        function num(raw) {
+            if (raw === undefined || raw === null) return 0;
+            if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+            const s = String(raw).replace(/\s+/g, '').replace(',', '.').replace(/[^\d.-]/g, '');
+            const n = Number(s);
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function money(n) {
+            const v = Math.round(Number(n) || 0);
+            return (v < 0 ? '-' : '') + Math.abs(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' F';
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function dateShort(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function toast(message, ok = true) {
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-bold transition-all duration-300 opacity-0 -translate-y-2 ${
+                ok ? 'bg-emerald-950 text-white border-emerald-700' : 'bg-rose-600 text-white border-rose-500'
+            }`;
+            el.textContent = message;
+            $('toast-container').appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        // ============================================================
+        // ACCÈS ADMIN (système de code d'origine)
+        // ============================================================
+        async function sha256Hex(text) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+            return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function hasAdminAccess(user) {
+            const snap = await db.ref('admins/' + user.uid).once('value');
+            return snap.exists();
+        }
+
+        async function activateWithCode(user, code) {
+            const hash = await sha256Hex(code.trim());
+            try {
+                await db.ref('admins/' + user.uid).set(hash);
+            } catch (err) {
+                if (String(err && (err.code || err.message) || '').toUpperCase().includes('PERMISSION')) return false;
+                throw err;
+            }
+            try { await db.ref('admin_codes/' + hash).remove(); } catch (e) { console.warn('[MaTontine Admin] Code non supprimé :', e); }
+            return true;
+        }
+
+        function setGate(visible, text) {
+            if (text !== undefined) $('gate-text').textContent = text;
+            $('gate').classList.toggle('hidden', !visible);
+        }
+
+        function showCodeForm() {
+            setGate(true, '');
+            const box = $('gate-content');
+            box.innerHTML = '';
+
+            const title = document.createElement('p');
+            title.className = 'text-sm font-bold text-slate-700 mb-3';
+            title.textContent = "Code d'administrateur";
+
+            const form = document.createElement('form');
+            form.id = 'code-form';
+            form.className = 'space-y-3 w-72 mx-auto';
+
+            const input = document.createElement('input');
+            input.type = 'password';
+            input.id = 'admin-code';
+            input.autocomplete = 'off';
+            input.required = true;
+            input.placeholder = 'Entrez le code';
+            input.className = 'w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30';
+
+            const btn = document.createElement('button');
+            btn.type = 'submit';
+            btn.id = 'btn-code-submit';
+            btn.className = 'w-full py-2.5 rounded-xl bg-emerald-950 text-amber-300 text-sm font-extrabold cursor-pointer disabled:opacity-50';
+            btn.textContent = 'Valider';
+
+            form.appendChild(input);
+            form.appendChild(btn);
+            box.appendChild(title);
+            box.appendChild(form);
+
+            form.addEventListener('submit', onCodeSubmit);
+            setTimeout(() => input.focus(), 50);
+        }
+
+        async function onCodeSubmit(e) {
+            e.preventDefault();
+            const input = $('admin-code');
+            const btn = $('btn-code-submit');
+            const code = (input.value || '').trim();
+            if (!code) return toast('Veuillez saisir le code.', false);
+
+            btn.disabled = true;
+            try {
+                const ok = await activateWithCode(auth.currentUser, code);
+                if (ok) {
+                    setGate(false);
+                    startListeners();
+                    toast('Accès administrateur activé.');
+                } else {
+                    toast('Code invalide.', false);
+                    input.value = '';
+                    input.focus();
+                }
+            } catch (err) {
+                console.error('[MaTontine Admin] Activation impossible :', err);
+                toast('Activation impossible. Ouvre la console (F12) pour voir l\'erreur.', false);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function logoutUser() {
+            try { await auth.signOut(); } catch (e) {}
+            localStorage.removeItem(SESSION_KEY);
+            window.location.href = 'matontine.html';
+        }
+
+        // ============================================================
+        // PROPRIÉTÉ DES BONUS & RETRAITS
+        // ============================================================
+        function isOwnerOfBonus(b, u) {
+            return (b.referrerKey && b.referrerKey === u._key)
+                || (b.referrerUid && b.referrerUid === u.uid)
+                || samePhone(b.referrerPhone, u.fullAccountNumber);
+        }
+
+        function isOwnerOfWithdrawal(w, u) {
+            return (w.userUid && w.userUid === u.uid) || samePhone(w.userPhone, u.fullAccountNumber);
+        }
+
+        function summaryOf(u) {
+            let earned = 0;
+            Object.values(bonuses).forEach(b => {
+                if (b && isOwnerOfBonus(b, u)) earned += num(b.bonusAmount);
+            });
+
+            let withdrawn = 0;
+            Object.values(withdrawals).forEach(w => {
+                if (!w || w.status === 'CANCELLED') return;
+                if (isOwnerOfWithdrawal(w, u)) withdrawn += num(w.amount);
+            });
+
+            return { earned, withdrawn, balance: Math.max(0, earned - withdrawn) };
+        }
+
+        // ============================================================
+        // SÉLECTION DU MEMBRE
+        // ============================================================
+        function renderUsersSelect() {
+            const search = ($('user-search').value || '').trim().toLowerCase();
+            const select = $('user-select');
+            const prevVal = select.value;
+
+            const list = Object.entries(users)
+                .map(([key, u]) => ({ key, ...u }))
+                .filter(u => !search || `${u.fullName || ''} ${u.fullAccountNumber || ''} ${u.referralCode || ''}`.toLowerCase().includes(search))
+                .sort((a, b) => String(a.fullName || '').localeCompare(String(b.fullName || '')));
+
+            select.innerHTML = `<option value="">-- Choisir un membre (${list.length}) --</option>` +
+                list.map(u => `<option value="${esc(u.key)}">${esc(u.fullName || 'Membre')} · ${esc(u.fullAccountNumber || '—')} (${esc(u.referralCode || 'Sans code')})</option>`).join('');
+
+            if (prevVal && users[prevVal]) select.value = prevVal;
+            updateSelectedInfo();
+        }
+
+        function selectedMember() {
+            const key = $('user-select').value;
+            if (!key || !users[key]) return null;
+            return { ...users[key], _key: key };
+        }
+
+        function updateSelectedInfo() {
+            const u = selectedMember();
+            const box = $('selected-user-info');
+            if (!u) return box.classList.add('hidden');
+
+            const s = summaryOf(u);
+            box.classList.remove('hidden');
+            $('sel-name').textContent = u.fullName || 'Membre';
+            $('sel-phone').textContent = u.fullAccountNumber || '—';
+            $('sel-code').textContent = u.referralCode || '—';
+            $('sel-earned').textContent = money(s.earned);
+            $('sel-withdrawn').textContent = money(s.withdrawn);
+            $('sel-balance').textContent = money(s.balance);
+        }
+
+        // ============================================================
+        // STATISTIQUES & HISTORIQUE DES BONUS
+        // ============================================================
+        function renderStats() {
+            let totalAll = 0, totalAdmin = 0, countAdmin = 0, countAll = 0;
+            Object.values(bonuses).forEach(b => {
+                if (!b) return;
+                const amt = num(b.bonusAmount);
+                totalAll += amt;
+                countAll++;
+                if (b.source === 'ADMIN_MANUAL') { totalAdmin += amt; countAdmin++; }
+            });
+
+            const active = Object.values(withdrawals).filter(w => w && w.status !== 'CANCELLED');
+            const totalW = active.reduce((a, w) => a + num(w.amount), 0);
+
+            $('stat-total-bonuses').textContent = money(totalAll);
+            $('stat-count-bonuses').textContent = `${countAll} opération(s)`;
+            $('stat-admin-bonuses').textContent = money(totalAdmin);
+            $('stat-admin-count').textContent = `${countAdmin} ajout(s) manuel(s)`;
+            $('stat-withdrawals').textContent = money(totalW);
+            $('stat-withdrawals-count').textContent = `${active.length} retrait(s) non annulé(s)`;
+        }
+
+        function renderBonuses() {
+            const all = Object.entries(bonuses)
+                .map(([id, b]) => ({ ...b, id }))
+                .filter(b => b && b.bonusAmount !== undefined)
+                .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+            const filtered = all.filter(b => {
+                if (currentFilter === 'ADMIN_MANUAL') return b.source === 'ADMIN_MANUAL';
+                if (currentFilter === 'AUTO') return b.source !== 'ADMIN_MANUAL';
+                return true;
+            });
+
+            const tbody = $('bonuses-tbody');
+            if (!filtered.length) {
+                tbody.innerHTML = '';
+                return $('bonuses-empty').classList.remove('hidden');
+            }
+            $('bonuses-empty').classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(b => {
+                const isAdmin = b.source === 'ADMIN_MANUAL';
+                const u = b.referrerKey ? users[b.referrerKey] : null;
+                const name = b.referrerName || (u && u.fullName) || 'Membre';
+                const badge = isAdmin
+                    ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Admin</span>'
+                    : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Auto ${b.rate ? b.rate + '%' : ''}</span>`;
+                const detail = isAdmin
+                    ? esc(b.note || 'Ajout manuel admin')
+                    : esc(`Filleul : ${b.filleulName || '—'} (${b.rank || '?'}e contrib.)`);
+                const action = isAdmin
+                    ? `<button type="button" data-del="${esc(b.id)}" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">Supprimer</button>`
+                    : `<span class="text-[10px] text-slate-400">Auto</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="py-3 pr-3">
+                            <p class="font-bold text-slate-900">${esc(name)}</p>
+                            <p class="text-[10px] text-slate-500">${esc(b.referrerPhone || '—')}</p>
+                        </td>
+                        <td class="py-3 px-2">
+                            <div class="flex items-center gap-1.5">${badge} <span class="text-[10px] text-slate-400">${dateShort(b.createdAt)}</span></div>
+                            <p class="text-[11px] text-slate-600 mt-0.5">${detail}</p>
+                        </td>
+                        <td class="py-3 px-2 text-right font-extrabold text-teal-800 whitespace-nowrap">+${money(num(b.bonusAmount))}</td>
+                        <td class="py-3 pl-2 text-right">${action}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        // ============================================================
+        // RETRAITS : liste & annulation (uniquement si non jumelé)
+        // ============================================================
+        function withdrawalStatusLabel(w) {
+            const c = contributions[w.id] || {};
+            if (w.status === 'CANCELLED') return { txt: 'Annulé', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+            if (w.status === 'COMPLETED') return { txt: 'Versé', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+            if (num(c.receiveMatched) > 0) return { txt: 'Jumelé', cls: 'bg-teal-50 text-teal-800 border-teal-200' };
+            return { txt: 'En attente de jumelage', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+        }
+
+        function renderWithdrawals() {
+            const list = Object.entries(withdrawals)
+                .map(([id, w]) => ({ ...w, id }))
+                .filter(w => w && w.amount !== undefined)
+                .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+            const tbody = $('withdrawals-tbody');
+            if (!list.length) {
+                tbody.innerHTML = '';
+                return $('withdrawals-empty').classList.remove('hidden');
+            }
+            $('withdrawals-empty').classList.add('hidden');
+
+            tbody.innerHTML = list.map(w => {
+                const lbl = withdrawalStatusLabel(w);
+                const c = contributions[w.id] || {};
+                const canCancel = w.status !== 'CANCELLED' && w.status !== 'COMPLETED' && num(c.receiveMatched) === 0;
+                const action = canCancel
+                    ? `<button type="button" data-cancel-w="${esc(w.id)}" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">Annuler</button>`
+                    : `<span class="text-[10px] text-slate-400">—</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="py-3 pr-3">
+                            <p class="font-bold text-slate-900">${esc(w.fullName || '—')}</p>
+                            <p class="text-[10px] text-slate-500">${esc(w.userPhone || '—')} · ${dateShort(w.createdAt)}</p>
+                        </td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${lbl.cls}">${lbl.txt}</span></td>
+                        <td class="py-3 px-2 text-right font-extrabold text-slate-900 whitespace-nowrap">${money(w.amount)}</td>
+                        <td class="py-3 pl-2 text-right">${action}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        async function cancelWithdrawal(id) {
+            const c = contributions[id] || {};
+            if (num(c.receiveMatched) > 0) return toast('Ce retrait est déjà jumelé : annulation impossible.', false);
+            if (!confirm('Annuler ce retrait ?')) return;
+
+            try {
+                await db.ref('referral_withdrawals/' + id).update({
+                    status: 'CANCELLED',
+                    cancelledAt: new Date().toISOString(),
+                    cancelledBy: 'ADMIN'
+                });
+                await db.ref('contributions/' + id).update({
+                    status: 'Annulé',
+                    cancelledAt: new Date().toISOString()
+                });
+                toast('Retrait annulé.');
+            } catch (err) {
+                console.error('[MaTontine Admin] Annulation impossible :', err);
+                toast('Annulation impossible. Vérifie les règles Firebase (F12).', false);
+            }
+        }
+
+        // ============================================================
+        // CRÉDIT D'UN BONUS : historique + crédit direct au solde utilisateur
+        // ============================================================
+        async function addAdminBonus() {
+            if (adding) return;
+            const u = selectedMember();
+            const amount = Math.floor(num($('bonus-amount').value));
+            const note = ($('bonus-note').value || '').trim();
+
+            if (!u) return toast('Veuillez sélectionner un membre.', false);
+            if (!amount || amount <= 0) return toast('Veuillez saisir un montant valide.', false);
+
+            const bonusId = 'ADM-PAR-' + Date.now() + '-' + Math.floor(Math.random() * 10000);
+
+            adding = true;
+            $('btn-add-bonus').disabled = true;
+            try {
+                // 1. Enregistrer le bonus dans referral_bonuses
+                await db.ref('referral_bonuses/' + bonusId).set({
+                    id: bonusId,
+                    source: 'ADMIN_MANUAL',
+                    referrerKey: u._key,
+                    referrerUid: u.uid || '',
+                    referrerName: u.fullName || 'Membre',
+                    referrerPhone: u.fullAccountNumber || '',
+                    note: note || 'Bonus ajouté par l\'administrateur',
+                    bonusAmount: amount,
+                    createdAt: new Date().toISOString()
+                });
+
+                // 2. Créditer directement le solde de l'utilisateur dans users/{key}/referralBalance
+                await db.ref('users/' + u._key + '/referralBalance').transaction(cur => {
+                    return num(cur) + amount;
+                });
+
+                const check = await db.ref('referral_bonuses/' + bonusId).once('value');
+                if (!check.exists()) throw new Error('ECRITURE_NON_CONFIRMEE');
+
+                $('bonus-amount').value = '';
+                $('bonus-note').value = '';
+                toast(`${money(amount)} crédités au solde de ${u.fullName || 'ce membre'} !`);
+            } catch (err) {
+                console.error('[MaTontine Admin] Crédit non enregistré :', err);
+                toast('Bonus non enregistré. Ouvre la console (F12).', false);
+            } finally {
+                adding = false;
+                $('btn-add-bonus').disabled = false;
+            }
+        }
+
+        async function deleteAdminBonus(id) {
+            if (!confirm('Supprimer ce bonus ajouté manuellement ? Le montant sera déduit du solde de l\'utilisateur.')) return;
+            try {
+                const b = bonuses[id];
+                await db.ref('referral_bonuses/' + id).remove();
+
+                // Déduire le montant du solde de l'utilisateur si le bonus était lié à un compte
+                if (b && b.referrerKey && num(b.bonusAmount) > 0) {
+                    await db.ref('users/' + b.referrerKey + '/referralBalance').transaction(cur => {
+                        return Math.max(0, num(cur) - num(b.bonusAmount));
+                    });
+                }
+
+                toast('Bonus supprimé et solde mis à jour.');
+            } catch (err) {
+                console.error(err);
+                toast('Impossible de supprimer ce bonus.', false);
+            }
+        }
+
+        function startListeners() {
+            if (listening) return;
+            listening = true;
+            const refresh = () => { renderUsersSelect(); renderStats(); renderBonuses(); renderWithdrawals(); };
+            db.ref('users').on('value', s => { users = s.val() || {}; refresh(); });
+            db.ref('referral_bonuses').on('value', s => { bonuses = s.val() || {}; refresh(); });
+            db.ref('referral_withdrawals').on('value', s => { withdrawals = s.val() || {}; refresh(); });
+            db.ref('contributions').on('value', s => { contributions = s.val() || {}; renderWithdrawals(); });
+        }
+
+        // ============================================================
+        // ÉVÉNEMENTS & DÉMARRAGE
+        // ============================================================
+        $('user-search').addEventListener('input', renderUsersSelect);
+        $('user-select').addEventListener('change', updateSelectedInfo);
+        $('btn-add-bonus').addEventListener('click', addAdminBonus);
+        $('btn-logout').addEventListener('click', logoutUser);
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentFilter = btn.dataset.filter;
+                document.querySelectorAll('.filter-btn').forEach(b => {
+                    const active = b.dataset.filter === currentFilter;
+                    b.className = `filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`;
+                });
+                renderBonuses();
+            });
+        });
+
+        $('bonuses-tbody').addEventListener('click', e => {
+            const btn = e.target.closest('[data-del]');
+            if (btn) deleteAdminBonus(btn.dataset.del);
+        });
+
+        $('withdrawals-tbody').addEventListener('click', e => {
+            const btn = e.target.closest('[data-cancel-w]');
+            if (btn) cancelWithdrawal(btn.dataset.cancelW);
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) lucide.createIcons();
+
+            auth.onAuthStateChanged(async user => {
+                if (!user) {
+                    window.location.href = 'matontine.html';
+                    return;
+                }
+                setGate(true, 'Vérification de l\'accès…');
+                try {
+                    if (await hasAdminAccess(user)) {
+                        setGate(false);
+                        startListeners();
+                    } else {
+                        showCodeForm();
+                    }
+                } catch (err) {
+                    console.error('[MaTontine Admin] Vérification impossible :', err);
+                    setGate(true, 'Vérification impossible. Ouvre la console (F12) puis recharge.');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

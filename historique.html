@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaTontine - Historique</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+    </script>
+
+    <style>
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0; background-color: #f8fafc; color: #1e293b;
+        }
+        .bg-decor {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.09) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.10) 0px, transparent 50%);
+        }
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-animate { animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .nav-link {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 600; color: #475569;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .nav-link:hover { color: #115e59; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+        .nav-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+            box-shadow: 0 4px 10px rgba(6, 78, 59, 0.2);
+            border: 1px solid rgba(251, 191, 36, 0.5);
+        }
+        .nav-logout {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 700; color: #be123c;
+            background: #fff1f2; border: 1px solid #fecdd3;
+            cursor: pointer; transition: all 0.2s; white-space: nowrap; margin-left: 0.25rem;
+        }
+        .nav-logout:hover { background: #ffe4e6; }
+        .mobile-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem 1rem; border-radius: 0.75rem;
+            font-size: 0.875rem; font-weight: 600; color: #334155; transition: all 0.2s;
+        }
+        .mobile-link:hover { background: #f0fdfa; color: #115e59; }
+        .mobile-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+        }
+        .tab-btn {
+            padding: 0.5rem 0.9rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 700; color: #475569;
+            transition: all 0.2s; cursor: pointer; white-space: nowrap;
+        }
+        .tab-btn.active {
+            background: #064e3b; color: #fcd34d;
+            box-shadow: 0 4px 10px rgba(6, 78, 59, 0.18);
+        }
+    </style>
+</head>
+<body class="bg-decor font-sans text-slate-800 antialiased min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <div class="fixed -top-24 -left-24 w-96 h-96 bg-teal-600/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed -bottom-24 -right-24 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-2 sm:px-0"></div>
+
+    <!-- BARRE DE NAVIGATION -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-emerald-950/10 shadow-sm shadow-emerald-950/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="h-16 sm:h-[70px] flex items-center justify-between gap-3">
+                <a href="accueil.html" class="inline-flex items-center gap-2.5 shrink-0 group">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#0f766e] to-[#064e3b] flex items-center justify-center shadow-md shadow-emerald-900/20 group-hover:scale-105 transition-transform">
+                        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 7v10"></path>
+                            <path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"></path>
+                        </svg>
+                    </div>
+                    <div class="leading-none">
+                        <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Ma<span class="text-amber-500">Tontine</span></span>
+                        <span class="hidden sm:block text-[10px] uppercase tracking-widest text-teal-700 font-semibold mt-0.5">Espace Membre</span>
+                    </div>
+                </a>
+
+                <nav class="hidden xl:flex items-center gap-1 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/70" aria-label="Navigation principale">
+                    <a href="accueil.html" class="nav-link"><i data-lucide="home" class="w-4 h-4 shrink-0"></i><span>Accueil</span></a>
+                    <a href="contribution.html" class="nav-link"><i data-lucide="circle-dollar-sign" class="w-4 h-4 shrink-0"></i><span>Contribution</span></a>
+                    <a href="accueil.html#jumelage-section" class="nav-link"><i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0"></i><span>Jumelage</span></a>
+                    <a href="discussion.html" class="nav-link"><i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i><span>Discussion</span></a>
+                    <a href="parrainage.html" class="nav-link"><i data-lucide="gift" class="w-4 h-4 shrink-0"></i><span>Parrainage</span></a>
+                    <a href="historique.html" aria-current="page" class="nav-link nav-active"><i data-lucide="history" class="w-4 h-4 shrink-0"></i><span>Historique</span></a>
+                    <a href="compte.html" class="nav-link"><i data-lucide="circle-user" class="w-4 h-4 shrink-0"></i><span>Compte</span></a>
+                    <a href="assistante.html" class="nav-link"><i data-lucide="bot" class="w-4 h-4 shrink-0"></i><span>Assistante</span></a>
+                    <button type="button" id="btn-logout" class="nav-logout"><i data-lucide="log-out" class="w-4 h-4 shrink-0"></i><span>Déconnexion</span></button>
+                </nav>
+
+                <button type="button" id="mobile-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu"
+                        class="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 transition-all cursor-pointer active:scale-95">
+                    <i id="icon-menu-open" data-lucide="menu" class="w-5 h-5"></i>
+                    <i id="icon-menu-close" data-lucide="x" class="w-5 h-5 hidden"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="xl:hidden hidden border-t border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-lg">
+            <nav class="max-w-5xl mx-auto px-4 py-4 space-y-1.5" aria-label="Navigation mobile">
+                <a href="accueil.html" class="mobile-link"><i data-lucide="home" class="w-4 h-4"></i><span>Accueil</span></a>
+                <a href="contribution.html" class="mobile-link"><i data-lucide="circle-dollar-sign" class="w-4 h-4"></i><span>Contribution</span></a>
+                <a href="accueil.html#jumelage-section" class="mobile-link"><i data-lucide="arrow-left-right" class="w-4 h-4"></i><span>Jumelage</span></a>
+                <a href="discussion.html" class="mobile-link"><i data-lucide="message-circle" class="w-4 h-4"></i><span>Discussion</span></a>
+                <a href="parrainage.html" class="mobile-link"><i data-lucide="gift" class="w-4 h-4"></i><span>Parrainage</span></a>
+                <a href="historique.html" class="mobile-link mobile-active"><i data-lucide="history" class="w-4 h-4"></i><span>Historique</span></a>
+                <a href="compte.html" class="mobile-link"><i data-lucide="circle-user" class="w-4 h-4"></i><span>Compte</span></a>
+                <a href="assistante.html" class="mobile-link"><i data-lucide="bot" class="w-4 h-4"></i><span>Assistante</span></a>
+                <div class="pt-2 mt-2 border-t border-slate-100">
+                    <button type="button" id="btn-logout-mobile"
+                            class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-bold transition-all cursor-pointer active:scale-[0.98]">
+                        <i data-lucide="log-out" class="w-4 h-4"></i><span>Déconnexion</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 card-animate">
+
+        <!-- EN-TÊTE -->
+        <section class="bg-gradient-to-br from-[#0f766e] via-[#0b5c52] to-[#064e3b] rounded-3xl p-6 sm:p-7 text-white shadow-xl shadow-emerald-950/15 relative overflow-hidden">
+            <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#fbbf24 1px, transparent 1px); background-size: 24px 24px;"></div>
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-amber-300 mb-1.5">
+                        Temps réel
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold">Historique complet</h1>
+                    <p class="text-xs sm:text-sm text-teal-100/90 mt-1">Jumelages validés, bonus de parrainage et retraits de la base de données.</p>
+                </div>
+                <div class="flex items-center gap-2 bg-white/10 border border-white/20 rounded-2xl px-4 py-2.5 shrink-0">
+                    <i data-lucide="database" class="w-5 h-5 text-amber-300"></i>
+                    <div>
+                        <p class="text-[10px] uppercase tracking-wider text-teal-100 font-semibold">Opérations</p>
+                        <p id="stat-total-ops" class="text-lg font-extrabold leading-none">0</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CARTES RÉSUMÉ -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white/95 rounded-3xl p-5 border border-slate-100 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Jumelages validés</p>
+                        <p id="stat-pairings-amount" class="text-xl font-extrabold text-slate-900">0 F</p>
+                    </div>
+                </div>
+                <p id="stat-pairings-count" class="text-xs text-slate-500 mt-2">0 jumelage(s) validé(s)</p>
+            </div>
+
+            <div class="bg-white/95 rounded-3xl p-5 border border-slate-100 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+                        <i data-lucide="gift" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bonus de parrainage</p>
+                        <p id="stat-bonuses-amount" class="text-xl font-extrabold text-amber-600">0 F</p>
+                    </div>
+                </div>
+                <p id="stat-bonuses-count" class="text-xs text-slate-500 mt-2">0 bonus crédité(s)</p>
+            </div>
+
+            <div class="bg-white/95 rounded-3xl p-5 border border-slate-100 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center shrink-0">
+                        <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Retraits parrainage</p>
+                        <p id="stat-withdrawals-amount" class="text-xl font-extrabold text-teal-800">0 F</p>
+                    </div>
+                </div>
+                <p id="stat-withdrawals-count" class="text-xs text-slate-500 mt-2">0 retrait(s) enregistré(s)</p>
+            </div>
+        </section>
+
+        <!-- BARRE DE RECHERCHE & FILTRES -->
+        <section class="bg-white/95 rounded-3xl p-4 sm:p-5 border border-slate-100 shadow-sm space-y-3">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+                    <button type="button" data-tab="all" class="tab-btn active">Tout</button>
+                    <button type="button" data-tab="pairing" class="tab-btn">Jumelages validés</button>
+                    <button type="button" data-tab="bonus" class="tab-btn">Parrainage</button>
+                    <button type="button" data-tab="withdrawal" class="tab-btn">Retraits</button>
+                </div>
+
+                <div class="relative w-full md:w-72 shrink-0">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text" id="search-input" placeholder="Rechercher nom, numéro, réf..."
+                           class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition">
+                </div>
+            </div>
+        </section>
+
+        <!-- LISTE DE L'HISTORIQUE -->
+        <section class="space-y-3">
+            <div id="history-list" class="grid grid-cols-1 gap-3"></div>
+            <div id="history-empty" class="hidden bg-white/95 rounded-3xl p-10 border border-slate-100 shadow-sm text-center">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="inbox" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-bold text-slate-700">Aucune opération trouvée</p>
+                <p class="text-xs text-slate-400 mt-1">Essayez de modifier votre filtre ou votre recherche.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="py-6 text-center text-xs text-slate-400 relative z-10">
+        &copy; 2026 <span class="font-semibold text-slate-500">MaTontine</span>. Tous droits réservés.
+    </footer>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-1L0Oka24LwoneKwkf_Fb5nNzG8Nfers",
+            authDomain: "matontine-e146c.firebaseapp.com",
+            databaseURL: "https://matontine-e146c-default-rtdb.firebaseio.com",
+            projectId: "matontine-e146c",
+            storageBucket: "matontine-e146c.firebasestorage.app",
+            messagingSenderId: "94657493666",
+            appId: "1:94657493666:web:2784b87e008c31bb50b5fb"
+        };
+
+        const SESSION_KEY = 'matontine_session';
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        let state = { pairings: {}, bonuses: {}, withdrawals: {}, contributions: {} };
+        let currentTab = 'all';
+        let listening = false;
+
+        const $ = id => document.getElementById(id);
+
+        function safeCreateIcons() {
+            try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+        }
+
+        function num(raw) {
+            if (raw === undefined || raw === null) return 0;
+            if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+            const n = Number(String(raw).replace(/\s+/g, '').replace(',', '.').replace(/[^\d.-]/g, ''));
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function money(n) {
+            return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' F';
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function dateTimeShort(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+                + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function timeMs(iso) {
+            const t = new Date(iso || 0).getTime();
+            return Number.isFinite(t) ? t : 0;
+        }
+
+        function buildEvents() {
+            const events = [];
+
+            // 1. Jumelages validés
+            Object.entries(state.pairings || {}).forEach(([id, p]) => {
+                if (!p) return;
+                const st = String(p.status || '').toUpperCase();
+                if (st !== 'VALIDATED') return;
+
+                const payerName = (p.contributor && p.contributor.fullName) || 'Membre';
+                const payerPhone = (p.contributor && p.contributor.fullAccountNumber) || '';
+                const recName = (p.receiver && p.receiver.fullName) || 'Membre';
+                const recPhone = (p.receiver && p.receiver.fullAccountNumber) || '';
+                const date = p.validatedAt || p.sentAt || p.createdAt || '';
+
+                events.push({
+                    type: 'pairing',
+                    id: id,
+                    date: date,
+                    ts: timeMs(date),
+                    amount: num(p.amount),
+                    title: `${payerName} → ${recName}`,
+                    subtitle: `Payeur : ${payerPhone || '—'} · Bénéficiaire : ${recPhone || '—'}`,
+                    badge: 'Jumelage validé',
+                    badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    icon: 'check-circle-2',
+                    iconCls: 'bg-emerald-100 text-emerald-700',
+                    searchText: `${id} ${payerName} ${payerPhone} ${recName} ${recPhone} jumelage validé`.toLowerCase()
+                });
+            });
+
+            // 2. Bonus de parrainage
+            Object.entries(state.bonuses || {}).forEach(([id, b]) => {
+                if (!b) return;
+                const isAdmin = b.source === 'ADMIN_MANUAL';
+                const name = b.referrerName || 'Membre';
+                const phone = b.referrerPhone || '';
+                const date = b.createdAt || '';
+                const detail = isAdmin
+                    ? (b.note || 'Bonus ajouté par l\'administrateur')
+                    : `Filleul : ${b.filleulName || '—'} (${b.rate ? b.rate + '%' : ''})`;
+
+                events.push({
+                    type: 'bonus',
+                    id: id,
+                    date: date,
+                    ts: timeMs(date),
+                    amount: num(b.bonusAmount),
+                    title: `Bonus parrainage · ${name}`,
+                    subtitle: `${detail} · ${phone || '—'}`,
+                    badge: isAdmin ? 'Bonus Admin' : 'Bonus Parrainage',
+                    badgeCls: isAdmin ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-amber-50 text-amber-700 border-amber-200',
+                    icon: 'gift',
+                    iconCls: 'bg-amber-100 text-amber-700',
+                    searchText: `${id} ${name} ${phone} ${b.filleulName || ''} ${b.note || ''} parrainage bonus`.toLowerCase()
+                });
+            });
+
+            // 3. Retraits de parrainage
+            Object.entries(state.withdrawals || {}).forEach(([id, w]) => {
+                if (!w) return;
+                const c = state.contributions[id] || {};
+                const name = w.fullName || c.fullName || 'Membre';
+                const phone = w.userPhone || c.user || '';
+                const date = w.createdAt || '';
+
+                let statusTxt = 'En attente';
+                let badgeCls = 'bg-amber-50 text-amber-800 border-amber-200';
+                if (w.status === 'CANCELLED') {
+                    statusTxt = 'Annulé';
+                    badgeCls = 'bg-rose-50 text-rose-700 border-rose-200';
+                } else if (w.status === 'COMPLETED' || (num(c.totalReturn) > 0 && num(c.receivedAmount) >= num(c.totalReturn))) {
+                    statusTxt = 'Terminé';
+                    badgeCls = 'bg-emerald-950 text-amber-300 border-emerald-800';
+                } else if (num(c.receiveMatched) > 0) {
+                    statusTxt = 'Jumelé';
+                    badgeCls = 'bg-teal-50 text-teal-800 border-teal-200';
+                }
+
+                events.push({
+                    type: 'withdrawal',
+                    id: id,
+                    date: date,
+                    ts: timeMs(date),
+                    amount: num(w.amount),
+                    title: `Retrait parrainage · ${name}`,
+                    subtitle: `Téléphone : ${phone || '—'}`,
+                    badge: `Retrait · ${statusTxt}`,
+                    badgeCls: badgeCls,
+                    icon: 'arrow-up-right',
+                    iconCls: 'bg-teal-100 text-teal-700',
+                    searchText: `${id} ${name} ${phone} ${statusTxt} retrait parrainage`.toLowerCase()
+                });
+            });
+
+            events.sort((a, b) => b.ts - a.ts);
+            return events;
+        }
+
+        function render() {
+            const all = buildEvents();
+            const q = ($('search-input').value || '').trim().toLowerCase();
+
+            // Statistiques globales
+            const pairings = all.filter(e => e.type === 'pairing');
+            const bonuses = all.filter(e => e.type === 'bonus');
+            const withdrawals = all.filter(e => e.type === 'withdrawal');
+
+            $('stat-total-ops').textContent = String(all.length);
+            $('stat-pairings-amount').textContent = money(pairings.reduce((s, e) => s + e.amount, 0));
+            $('stat-pairings-count').textContent = `${pairings.length} jumelage(s) validé(s)`;
+            $('stat-bonuses-amount').textContent = money(bonuses.reduce((s, e) => s + e.amount, 0));
+            $('stat-bonuses-count').textContent = `${bonuses.length} bonus crédité(s)`;
+            $('stat-withdrawals-amount').textContent = money(withdrawals.reduce((s, e) => s + e.amount, 0));
+            $('stat-withdrawals-count').textContent = `${withdrawals.length} retrait(s) enregistré(s)`;
+
+            // Filtre par onglet + recherche
+            const filtered = all.filter(e => {
+                if (currentTab !== 'all' && e.type !== currentTab) return false;
+                if (q && !e.searchText.includes(q)) return false;
+                return true;
+            });
+
+            const listEl = $('history-list');
+            const emptyEl = $('history-empty');
+
+            if (!filtered.length) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = filtered.map(e => `
+                <article class="bg-white/95 rounded-2xl p-4 sm:p-5 border border-slate-100 shadow-sm hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3.5 min-w-0">
+                        <div class="w-10 h-10 rounded-xl ${e.iconCls} flex items-center justify-center shrink-0">
+                            <i data-lucide="${e.icon}" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="text-sm font-extrabold text-slate-900 truncate">${esc(e.title)}</h3>
+                                <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${e.badgeCls}">${esc(e.badge)}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5 break-words">${esc(e.subtitle)}</p>
+                            <p class="text-[11px] text-slate-400 mt-1">${dateTimeShort(e.date)} · Réf. ${esc(e.id)}</p>
+                        </div>
+                    </div>
+                    <div class="text-left sm:text-right shrink-0 pl-13 sm:pl-0">
+                        <p class="text-base sm:text-lg font-extrabold text-slate-900 whitespace-nowrap">${money(e.amount)}</p>
+                    </div>
+                </article>
+            `).join('');
+
+            safeCreateIcons();
+        }
+
+        function startListeners() {
+            if (listening) return;
+            listening = true;
+
+            db.ref('pairings').on('value', s => { state.pairings = s.val() || {}; render(); });
+            db.ref('referral_bonuses').on('value', s => { state.bonuses = s.val() || {}; render(); });
+            db.ref('referral_withdrawals').on('value', s => { state.withdrawals = s.val() || {}; render(); });
+            db.ref('contributions').on('value', s => { state.contributions = s.val() || {}; render(); });
+        }
+
+        function toggleMobileMenu() {
+            const menu = $('mobile-menu');
+            const isHidden = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !isHidden);
+            $('icon-menu-open').classList.toggle('hidden', isHidden);
+            $('icon-menu-close').classList.toggle('hidden', isHidden);
+            $('mobile-menu-btn').setAttribute('aria-expanded', String(isHidden));
+        }
+
+        async function logoutUser() {
+            try { await auth.signOut(); } catch (e) {}
+            localStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem('matontine_current_user');
+            window.location.href = 'index.html';
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentTab = btn.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+                render();
+            });
+        });
+
+        $('search-input').addEventListener('input', render);
+        $('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
+        $('btn-logout').addEventListener('click', logoutUser);
+        $('btn-logout-mobile').addEventListener('click', logoutUser);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            safeCreateIcons();
+            auth.onAuthStateChanged(user => {
+                if (!user) {
+                    localStorage.removeItem(SESSION_KEY);
+                    window.location.href = 'matontine.html';
+                    return;
+                }
+                startListeners();
+            });
+        });
+    </script>
+</body>
+</html>

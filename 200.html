@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaTontine - Parrainage</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+    </script>
+
+    <style>
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0; background-color: #f8fafc; color: #1e293b;
+        }
+        .bg-decor {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.09) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.10) 0px, transparent 50%);
+        }
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-animate { animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .nav-link {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 600; color: #475569;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .nav-link:hover { color: #115e59; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+        .nav-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+            box-shadow: 0 4px 10px rgba(6, 78, 59, 0.2);
+            border: 1px solid rgba(251, 191, 36, 0.5);
+        }
+        .nav-logout {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 700; color: #be123c;
+            background: #fff1f2; border: 1px solid #fecdd3;
+            cursor: pointer; transition: all 0.2s; white-space: nowrap; margin-left: 0.25rem;
+        }
+        .nav-logout:hover { background: #ffe4e6; }
+        .mobile-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem 1rem; border-radius: 0.75rem;
+            font-size: 0.875rem; font-weight: 600; color: #334155; transition: all 0.2s;
+        }
+        .mobile-link:hover { background: #f0fdfa; color: #115e59; }
+        .mobile-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+        }
+    </style>
+</head>
+<body class="bg-decor font-sans text-slate-800 antialiased min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <div class="fixed -top-24 -left-24 w-96 h-96 bg-teal-600/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed -bottom-24 -right-24 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-2 sm:px-0"></div>
+
+    <!-- BARRE DE NAVIGATION -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-emerald-950/10 shadow-sm shadow-emerald-950/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="h-16 sm:h-[70px] flex items-center justify-between gap-3">
+                <a href="accueil.html" class="inline-flex items-center gap-2.5 shrink-0 group">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#0f766e] to-[#064e3b] flex items-center justify-center shadow-md shadow-emerald-900/20 group-hover:scale-105 transition-transform">
+                        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 7v10"></path>
+                            <path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"></path>
+                        </svg>
+                    </div>
+                    <div class="leading-none">
+                        <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Ma<span class="text-amber-500">Tontine</span></span>
+                        <span class="hidden sm:block text-[10px] uppercase tracking-widest text-teal-700 font-semibold mt-0.5">Espace Membre</span>
+                    </div>
+                </a>
+
+                <nav class="hidden xl:flex items-center gap-1 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/70" aria-label="Navigation principale">
+                    <a href="accueil.html" class="nav-link"><i data-lucide="home" class="w-4 h-4 shrink-0"></i><span>Accueil</span></a>
+                    <a href="contribution.html" class="nav-link"><i data-lucide="circle-dollar-sign" class="w-4 h-4 shrink-0"></i><span>Contribution</span></a>
+                    <a href="accueil.html#jumelage-section" class="nav-link"><i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0"></i><span>Jumelage</span></a>
+                    <a href="discussion.html" class="nav-link"><i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i><span>Discussion</span></a>
+                    <a href="parrainage.html" aria-current="page" class="nav-link nav-active"><i data-lucide="gift" class="w-4 h-4 shrink-0"></i><span>Parrainage</span></a>
+                    <a href="historique.html" class="nav-link"><i data-lucide="history" class="w-4 h-4 shrink-0"></i><span>Historique</span></a>
+                    <a href="compte.html" class="nav-link"><i data-lucide="circle-user" class="w-4 h-4 shrink-0"></i><span>Compte</span></a>
+                    <a href="assistante.html" class="nav-link"><i data-lucide="bot" class="w-4 h-4 shrink-0"></i><span>Assistante</span></a>
+                    <button type="button" id="btn-logout" class="nav-logout"><i data-lucide="log-out" class="w-4 h-4 shrink-0"></i><span>Déconnexion</span></button>
+                </nav>
+
+                <button type="button" id="mobile-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu"
+                        class="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 transition-all cursor-pointer active:scale-95">
+                    <i id="icon-menu-open" data-lucide="menu" class="w-5 h-5"></i>
+                    <i id="icon-menu-close" data-lucide="x" class="w-5 h-5 hidden"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="xl:hidden hidden border-t border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-lg">
+            <nav class="max-w-5xl mx-auto px-4 py-4 space-y-1.5" aria-label="Navigation mobile">
+                <a href="accueil.html" class="mobile-link"><i data-lucide="home" class="w-4 h-4"></i><span>Accueil</span></a>
+                <a href="contribution.html" class="mobile-link"><i data-lucide="circle-dollar-sign" class="w-4 h-4"></i><span>Contribution</span></a>
+                <a href="accueil.html#jumelage-section" class="mobile-link"><i data-lucide="arrow-left-right" class="w-4 h-4"></i><span>Jumelage</span></a>
+                <a href="discussion.html" class="mobile-link"><i data-lucide="message-circle" class="w-4 h-4"></i><span>Discussion</span></a>
+                <a href="parrainage.html" class="mobile-link mobile-active"><i data-lucide="gift" class="w-4 h-4"></i><span>Parrainage</span></a>
+                <a href="historique.html" class="mobile-link"><i data-lucide="history" class="w-4 h-4"></i><span>Historique</span></a>
+                <a href="compte.html" class="mobile-link"><i data-lucide="circle-user" class="w-4 h-4"></i><span>Compte</span></a>
+                <a href="assistante.html" class="mobile-link"><i data-lucide="bot" class="w-4 h-4"></i><span>Assistante</span></a>
+                <div class="pt-2 mt-2 border-t border-slate-100">
+                    <button type="button" id="btn-logout-mobile"
+                            class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-bold transition-all cursor-pointer active:scale-[0.98]">
+                        <i data-lucide="log-out" class="w-4 h-4"></i><span>Déconnexion</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 card-animate">
+
+        <!-- EN-TÊTE -->
+        <section class="bg-gradient-to-br from-[#0f766e] via-[#0b5c52] to-[#064e3b] rounded-3xl p-6 sm:p-7 text-white shadow-xl shadow-emerald-950/15 relative overflow-hidden">
+            <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#fbbf24 1px, transparent 1px); background-size: 24px 24px;"></div>
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold uppercase tracking-wider text-amber-300 mb-2">
+                        <i data-lucide="gift" class="w-3.5 h-3.5"></i><span>Programme de parrainage</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">Invitez et gagnez des bonus</h1>
+                    <p class="text-sm text-teal-100/90 mt-1">
+                        Les bonus sont crédités dès que la contribution de votre filleul est <strong>validée par le récepteur</strong> (en cours de progression).
+                    </p>
+                </div>
+
+                <div class="bg-white/10 border border-white/20 backdrop-blur rounded-2xl p-4 shrink-0">
+                    <p class="text-[10px] uppercase tracking-widest text-teal-100 font-semibold">Votre code de parrainage</p>
+                    <div class="flex items-center gap-3 mt-1">
+                        <span id="my-ref-code" class="text-xl font-extrabold tracking-widest text-amber-300">------</span>
+                        <button type="button" id="btn-copy-code" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold transition cursor-pointer">
+                            Copier
+                        </button>
+                    </div>
+                    <button type="button" id="btn-copy-link" class="mt-2 w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition cursor-pointer">
+                        <i data-lucide="link" class="w-3.5 h-3.5"></i><span>Copier le lien d'invitation</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- BARÈME -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-white/95 rounded-2xl p-4 border border-amber-200 shadow-sm flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 font-extrabold flex items-center justify-center text-sm shrink-0">10%</div>
+                <div>
+                    <p class="text-xs font-extrabold text-slate-900">1re contribution</p>
+                    <p class="text-[11px] text-slate-500">Validée par le récepteur</p>
+                </div>
+            </div>
+            <div class="bg-white/95 rounded-2xl p-4 border border-teal-200 shadow-sm flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-teal-100 text-teal-800 font-extrabold flex items-center justify-center text-sm shrink-0">7%</div>
+                <div>
+                    <p class="text-xs font-extrabold text-slate-900">2e contribution</p>
+                    <p class="text-[11px] text-slate-500">Validée par le récepteur</p>
+                </div>
+            </div>
+            <div class="bg-white/95 rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-800 font-extrabold flex items-center justify-center text-sm shrink-0">4%</div>
+                <div>
+                    <p class="text-xs font-extrabold text-slate-900">4e contribution</p>
+                    <p class="text-[11px] text-slate-500">Validée par le récepteur</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- STATISTIQUES & RETRAIT -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white/95 rounded-3xl p-5 border border-slate-100 shadow-md shadow-emerald-950/5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center shrink-0">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total de filleuls</p>
+                        <p id="stat-filleuls" class="text-3xl font-extrabold text-slate-900">0</p>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 mt-3">Membres inscrits avec votre code.</p>
+            </div>
+
+            <div class="bg-white/95 rounded-3xl p-5 border border-slate-100 shadow-md shadow-emerald-950/5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+                        <i data-lucide="wallet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bonus disponible</p>
+                        <p id="stat-bonus-dispo" class="text-3xl font-extrabold text-teal-800">0 F</p>
+                    </div>
+                </div>
+                <p id="stat-bonus-total" class="text-xs text-slate-500 mt-3">Total cumulé : 0 F</p>
+            </div>
+
+            <div class="bg-white/95 rounded-3xl p-5 border border-slate-100 shadow-md shadow-emerald-950/5 flex flex-col justify-between gap-3">
+                <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Retrait des bonus</p>
+                    <p class="text-xs text-slate-500 mt-1">Minimum : <strong class="text-slate-800">10 000 F</strong>. Saisissez le montant souhaité :</p>
+                    <div class="mt-2.5 flex items-center gap-2">
+                        <input type="number" id="withdraw-amount" min="10000" step="500" placeholder="Ex : 10000"
+                               class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-400/40 focus:border-amber-500">
+                        <button type="button" id="btn-withdraw-max"
+                                class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition cursor-pointer">
+                            Max
+                        </button>
+                    </div>
+                </div>
+                <button type="button" id="btn-withdraw" disabled
+                        class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 text-emerald-950 text-xs font-extrabold shadow-md transition disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98]">
+                    Lancer un retrait (min. 10 000 F)
+                </button>
+            </div>
+        </section>
+
+        <!-- RETRAITS EN ATTENTE / HISTORIQUE -->
+        <section id="withdrawals-section" class="hidden space-y-3">
+            <div class="flex items-center gap-2.5">
+                <span class="w-1.5 h-6 rounded-full bg-amber-500 inline-block"></span>
+                <h2 class="text-lg font-bold text-slate-900">Mes retraits de parrainage</h2>
+            </div>
+            <div id="withdrawals-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- LISTE DES FILLEULS ET LEURS CONTRIBUTIONS -->
+        <section class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-1.5 h-6 rounded-full bg-teal-700 inline-block"></span>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900">Mes filleuls &amp; leurs contributions</h2>
+                </div>
+                <span id="filleuls-badge" class="hidden px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold">0</span>
+            </div>
+
+            <div id="filleuls-list" class="space-y-4"></div>
+            <div id="filleuls-empty" class="hidden bg-white/95 rounded-3xl p-8 border border-slate-100 shadow-sm text-center">
+                <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="user-plus" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-bold text-slate-800">Aucun filleul pour le moment</p>
+                <p class="text-xs text-slate-500 mt-1">Partagez votre code ou lien d'invitation pour commencer à gagner des bonus.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="py-6 text-center text-xs text-slate-400 relative z-10">
+        &copy; 2026 <span class="font-semibold text-slate-500">MaTontine</span>. Tous droits réservés.
+    </footer>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-1L0Oka24LwoneKwkf_Fb5nNzG8Nfers",
+            authDomain: "matontine-e146c.firebaseapp.com",
+            databaseURL: "https://matontine-e146c-default-rtdb.firebaseio.com",
+            projectId: "matontine-e146c",
+            storageBucket: "matontine-e146c.firebasestorage.app",
+            messagingSenderId: "94657493666",
+            appId: "1:94657493666:web:2784b87e008c31bb50b5fb"
+        };
+
+        const SESSION_KEY = 'matontine_session';
+        const MIN_WITHDRAWAL = 10000;
+        const BONUS_RATES = { 1: 10, 2: 7, 4: 4 };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        let profile = null;
+        let users = {};
+        let contributions = {};
+        let bonuses = {};
+        let withdrawals = {};
+        let withdrawing = false;
+
+        const $ = id => document.getElementById(id);
+
+        function safeCreateIcons() {
+            try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+        }
+
+        function digitsOnly(v) { return String(v || '').replace(/\D+/g, ''); }
+
+        function samePhone(a, b) {
+            const x = digitsOnly(a), y = digitsOnly(b);
+            if (!x || !y) return false;
+            return x === y || (x.length >= 8 && y.length >= 8 && x.slice(-8) === y.slice(-8));
+        }
+
+        function num(raw) {
+            if (raw === undefined || raw === null) return 0;
+            if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+            const n = Number(String(raw).replace(/\s+/g, '').replace(/[^\d.-]/g, ''));
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function money(n) {
+            return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' F';
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function dateShort(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function toast(message, ok = true) {
+            const container = $('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3.5 rounded-2xl shadow-xl border text-sm font-medium transition-all duration-300 opacity-0 -translate-y-2 ${
+                ok ? 'bg-emerald-950 text-white border-emerald-700' : 'bg-rose-600 text-white border-rose-500'
+            }`;
+            el.innerHTML = `<span class="leading-snug">${esc(message)}</span>`;
+            container.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 4000);
+        }
+
+        function amountOf(c) { return num(c.amount !== undefined ? c.amount : c.montant); }
+        function phoneOf(c) { return c.user || c.fullAccountNumber || (c.contact && c.contact.fullAccountNumber) || ''; }
+        function isReferralWithdrawal(c) { return !!c && c.type === 'REFERRAL_WITHDRAWAL'; }
+
+        function isReferredByMe(u) {
+            if (!u || !profile) return false;
+            const myCode = String(profile.referralCode || '').trim().toUpperCase();
+            const usedCode = String(u.referredByCode || u.referralUsed || u.parrainCode || '').trim().toUpperCase();
+            if (myCode && usedCode && usedCode === myCode) return true;
+            if (u.referredByUid && u.referredByUid === profile.uid) return true;
+            if (u.referredByPhone && samePhone(u.referredByPhone, profile.fullAccountNumber)) return true;
+            return false;
+        }
+
+        // Solde = bonus crédités − retraits non annulés (un retrait en attente réserve déjà son montant)
+        function computeBalance() {
+            let totalEarned = 0;
+            Object.values(bonuses).forEach(b => {
+                if (b && (b.referrerUid === profile.uid || samePhone(b.referrerPhone, profile.fullAccountNumber))) {
+                    totalEarned += num(b.bonusAmount);
+                }
+            });
+
+            let totalWithdrawn = 0;
+            Object.values(withdrawals).forEach(w => {
+                if (w && (w.userUid === profile.uid || samePhone(w.userPhone, profile.fullAccountNumber))) {
+                    if (w.status !== 'CANCELLED') totalWithdrawn += num(w.amount);
+                }
+            });
+
+            const available = Math.max(0, totalEarned - totalWithdrawn);
+            return { totalEarned, totalWithdrawn, available };
+        }
+
+        function updateWithdrawButton(available) {
+            const btnW = $('btn-withdraw');
+            const inputW = $('withdraw-amount');
+            const val = num(inputW ? inputW.value : 0);
+
+            if (inputW) inputW.max = String(available);
+            btnW.disabled = withdrawing || available < MIN_WITHDRAWAL || val < MIN_WITHDRAWAL || val > available;
+            btnW.textContent = val >= MIN_WITHDRAWAL && val <= available
+                ? `Retirer ${money(val)}`
+                : `Lancer un retrait (min. 10 000 F)`;
+        }
+
+        function withdrawalLabel(status) {
+            if (status === 'COMPLETED') return { txt: 'Versé', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+            if (status === 'MATCHED') return { txt: 'Jumelé · en réception', cls: 'bg-teal-50 text-teal-800 border-teal-200' };
+            if (status === 'CANCELLED') return { txt: 'Annulé', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+            return { txt: 'En attente de jumelage', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+        }
+
+        function render() {
+            if (!profile) return;
+
+            const myFilleuls = Object.entries(users)
+                .map(([key, u]) => ({ ...u, _key: key }))
+                .filter(isReferredByMe);
+
+            const { totalEarned, available } = computeBalance();
+
+            $('my-ref-code').textContent = profile.referralCode || '------';
+            $('stat-filleuls').textContent = String(myFilleuls.length);
+            $('stat-bonus-dispo').textContent = money(available);
+            $('stat-bonus-total').textContent = `Total cumulé : ${money(totalEarned)}`;
+            $('filleuls-badge').textContent = String(myFilleuls.length);
+            $('filleuls-badge').classList.toggle('hidden', myFilleuls.length === 0);
+
+            updateWithdrawButton(available);
+
+            // Retraits
+            const myWithdrawals = Object.entries(withdrawals)
+                .map(([id, w]) => ({ ...w, id }))
+                .filter(w => w && (w.userUid === profile.uid || samePhone(w.userPhone, profile.fullAccountNumber)))
+                .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+            const wSec = $('withdrawals-section');
+            const wList = $('withdrawals-list');
+            wSec.classList.toggle('hidden', myWithdrawals.length === 0);
+            wList.innerHTML = myWithdrawals.map(w => {
+                const lbl = withdrawalLabel(w.status);
+                return `
+                    <article class="bg-white/95 rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-base font-extrabold text-slate-900">${money(w.amount)}</p>
+                            <p class="text-[11px] text-slate-500">Demandé le ${dateShort(w.createdAt)}</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full border text-[11px] font-bold ${lbl.cls}">${lbl.txt}</span>
+                    </article>`;
+            }).join('');
+
+            // Filleuls et contributions
+            const container = $('filleuls-list');
+            const empty = $('filleuls-empty');
+
+            if (!myFilleuls.length) {
+                container.innerHTML = '';
+                container.classList.add('hidden');
+                empty.classList.remove('hidden');
+                safeCreateIcons();
+                return;
+            }
+
+            empty.classList.add('hidden');
+            container.classList.remove('hidden');
+
+            container.innerHTML = myFilleuls.map(f => {
+                const fContribs = Object.entries(contributions)
+                    .map(([id, c]) => ({ ...c, id }))
+                    .filter(c => !isReferralWithdrawal(c) && samePhone(phoneOf(c), f.fullAccountNumber) && amountOf(c) > 0)
+                    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+
+                // Rang uniquement sur les contributions validées par le récepteur
+                let validatedRank = 0;
+
+                const rows = fContribs.length
+                    ? fContribs.map(c => {
+                        const isValidated = !!c.progressStartedAt;
+                        let rate = 0;
+                        let bonusTxt = 'En attente de validation';
+                        let statusBadge = '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">En attente</span>';
+
+                        if (isValidated) {
+                            validatedRank++;
+                            rate = BONUS_RATES[validatedRank] || 0;
+                            const bAmount = Math.round(amountOf(c) * rate / 100);
+                            bonusTxt = rate > 0
+                                ? `+${money(bAmount)} (${rate}% · ${validatedRank}e)`
+                                : `Aucun bonus (${validatedRank}e)`;
+                            statusBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">En cours / Validée</span>';
+                        }
+
+                        return `
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5">
+                                <div>
+                                    <p class="text-xs font-extrabold text-slate-900">${money(amountOf(c))}</p>
+                                    <p class="text-[10px] text-slate-400">Créée le ${dateShort(c.createdAt)}</p>
+                                </div>
+                                <div class="text-right">
+                                    ${statusBadge}
+                                    <p class="text-[11px] font-bold ${rate > 0 ? 'text-teal-700' : 'text-slate-400'} mt-0.5">${bonusTxt}</p>
+                                </div>
+                            </div>`;
+                    }).join('')
+                    : '<p class="text-xs text-slate-400 italic">Aucune contribution lancée pour le moment.</p>';
+
+                return `
+                    <article class="bg-white/95 rounded-3xl p-5 border border-slate-100 shadow-md shadow-emerald-950/5 space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-700 to-teal-500 text-white font-extrabold flex items-center justify-center shrink-0">
+                                    ${esc((f.fullName || 'F').charAt(0).toUpperCase())}
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-extrabold text-slate-900 truncate">${esc(f.fullName || 'Membre')}</p>
+                                    <p class="text-[11px] text-slate-500 truncate">${esc(f.fullAccountNumber || '—')}</p>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold shrink-0">
+                                ${fContribs.length} contrib.
+                            </span>
+                        </div>
+                        <div class="space-y-2 pt-1">${rows}</div>
+                    </article>`;
+            }).join('');
+
+            safeCreateIcons();
+        }
+
+        async function launchWithdrawal() {
+            if (!profile || withdrawing) return;
+
+            const amount = Math.floor(num($('withdraw-amount').value));
+            if (!amount || amount < MIN_WITHDRAWAL) {
+                return toast('Veuillez saisir un montant d\'au moins 10 000 F.', false);
+            }
+
+            // Vérification au moment de l'envoi, à partir de données fraîches
+            withdrawing = true;
+            updateWithdrawButton(computeBalance().available);
+
+            try {
+                const [bSnap, wSnap] = await Promise.all([
+                    db.ref('referral_bonuses').once('value'),
+                    db.ref('referral_withdrawals').once('value')
+                ]);
+                bonuses = bSnap.val() || {};
+                withdrawals = wSnap.val() || {};
+
+                const { available } = computeBalance();
+                if (available < MIN_WITHDRAWAL) {
+                    return toast('Votre solde disponible doit être d\'au moins 10 000 F.', false);
+                }
+                if (amount > available) {
+                    return toast(`Montant insuffisant. Disponible : ${money(available)}.`, false);
+                }
+
+                const nowIso = new Date().toISOString();
+                const wid = 'RET-PAR-' + Date.now() + '-' + Math.floor(Math.random() * 10000);
+                const payout = profile.payoutNumber || profile.fullAccountNumber;
+                const emergency = profile.emergencyNumber || profile.fullAccountNumber;
+
+                // 1. Demande de retrait (suivi côté parrainage)
+                await db.ref('referral_withdrawals/' + wid).set({
+                    id: wid,
+                    userUid: profile.uid,
+                    userKey: profile.accountKey,
+                    userPhone: profile.fullAccountNumber,
+                    fullName: profile.fullName,
+                    payoutNumber: payout,
+                    emergencyNumber: emergency,
+                    amount: amount,
+                    status: 'PENDING_MATCHING',
+                    createdAt: nowIso
+                });
+
+                // 2. Entrée de réception pour le moteur de jumelage.
+                //    Même logique qu'un cycle terminé : le retrait ne peut jamais payer.
+                await db.ref('contributions/' + wid).set({
+                    id: wid,
+                    type: 'REFERRAL_WITHDRAWAL',
+                    user: profile.fullAccountNumber,
+                    fullAccountNumber: profile.fullAccountNumber,
+                    fullName: profile.fullName,
+                    amount: 0,
+                    totalReturn: amount,
+                    rate: 0,
+                    cycleDays: 0,
+                    matchedAmount: 0,
+                    remainingToMatch: 0,
+                    receiveMatched: 0,
+                    receivedAmount: 0,
+                    confirmedPaidAmount: 0,
+                    progressStartedAt: nowIso,
+                    createdAt: nowIso,
+                    status: 'En attente de réception',
+                    contact: {
+                        fullName: profile.fullName,
+                        fullAccountNumber: profile.fullAccountNumber,
+                        payoutNumber: payout,
+                        emergencyNumber: emergency
+                    }
+                });
+
+                $('withdraw-amount').value = '';
+                toast(`Retrait de ${money(amount)} lancé ! En attente de jumelage.`);
+            } catch (err) {
+                console.error(err);
+                toast('Erreur lors du lancement du retrait.', false);
+            } finally {
+                withdrawing = false;
+                updateWithdrawButton(computeBalance().available);
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = $('mobile-menu');
+            const isHidden = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !isHidden);
+            $('icon-menu-open').classList.toggle('hidden', isHidden);
+            $('icon-menu-close').classList.toggle('hidden', isHidden);
+        }
+
+        async function logoutUser() {
+            try { await auth.signOut(); } catch (e) {}
+            localStorage.removeItem(SESSION_KEY);
+            window.location.href = 'index.html';
+        }
+
+        $('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
+        $('btn-logout').addEventListener('click', logoutUser);
+        $('btn-logout-mobile').addEventListener('click', logoutUser);
+        $('btn-withdraw').addEventListener('click', launchWithdrawal);
+
+        $('btn-withdraw-max').addEventListener('click', () => {
+            const { available } = computeBalance();
+            $('withdraw-amount').value = available > 0 ? String(Math.floor(available)) : '';
+            updateWithdrawButton(available);
+        });
+
+        $('withdraw-amount').addEventListener('input', () => {
+            const { available } = computeBalance();
+            updateWithdrawButton(available);
+        });
+
+        $('btn-copy-code').addEventListener('click', async () => {
+            const code = (profile && profile.referralCode) || '';
+            if (!code) return;
+            try {
+                await navigator.clipboard.writeText(code);
+                toast('Code copié !');
+            } catch (e) {
+                toast('Copie impossible. Code : ' + code, false);
+            }
+        });
+
+        $('btn-copy-link').addEventListener('click', async () => {
+            const code = (profile && profile.referralCode) || '';
+            if (!code) return;
+            const url = `${window.location.origin}/index.html?ref=${encodeURIComponent(code)}`;
+            try {
+                await navigator.clipboard.writeText(url);
+                toast('Lien d\'invitation copié !');
+            } catch (e) {
+                toast('Copie impossible.', false);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            safeCreateIcons();
+            auth.onAuthStateChanged(async user => {
+                if (!user) {
+                    window.location.href = 'matontine.html';
+                    return;
+                }
+                const snap = await db.ref('users').orderByChild('uid').equalTo(user.uid).once('value');
+                let entry = null;
+                snap.forEach(ch => { entry = { key: ch.key, data: ch.val() }; return true; });
+                if (!entry) return;
+
+                profile = {
+                    uid: user.uid,
+                    accountKey: entry.key,
+                    fullName: entry.data.fullName || 'Membre',
+                    fullAccountNumber: entry.data.fullAccountNumber || '',
+                    payoutNumber: entry.data.payoutNumber || '',
+                    emergencyNumber: entry.data.emergencyNumber || '',
+                    referralCode: entry.data.referralCode || ''
+                };
+
+                db.ref('users').on('value', s => { users = s.val() || {}; render(); });
+                db.ref('contributions').on('value', s => { contributions = s.val() || {}; render(); });
+                db.ref('referral_bonuses').on('value', s => { bonuses = s.val() || {}; render(); });
+                db.ref('referral_withdrawals').on('value', s => { withdrawals = s.val() || {}; render(); });
+            });
+        });
+    </script>
+</body>
+</html>

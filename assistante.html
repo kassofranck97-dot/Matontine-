@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaTontine - Assistante</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+    </script>
+
+    <style>
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0; background-color: #f8fafc; color: #1e293b;
+        }
+        .bg-decor {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.09) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.10) 0px, transparent 50%);
+        }
+        .nav-link {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 600; color: #475569;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .nav-link:hover { color: #115e59; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+        .nav-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+            box-shadow: 0 4px 10px rgba(6, 78, 59, 0.2);
+            border: 1px solid rgba(251, 191, 36, 0.5);
+        }
+        .nav-logout {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 700; color: #be123c;
+            background: #fff1f2; border: 1px solid #fecdd3;
+            cursor: pointer; transition: all 0.2s; white-space: nowrap; margin-left: 0.25rem;
+        }
+        .nav-logout:hover { background: #ffe4e6; }
+        .mobile-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem 1rem; border-radius: 0.75rem;
+            font-size: 0.875rem; font-weight: 600; color: #334155; transition: all 0.2s;
+        }
+        .mobile-link:hover { background: #f0fdfa; color: #115e59; }
+        .mobile-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+        }
+        .chat-wall {
+            background-color: #f0fdfa;
+            background-image: radial-gradient(rgba(15, 118, 110, 0.08) 1px, transparent 1px);
+            background-size: 14px 14px;
+        }
+        .bubble-me {
+            background: linear-gradient(135deg, #0f766e, #064e3b);
+            color: #ffffff; border-radius: 1rem 1rem 0.25rem 1rem;
+            box-shadow: 0 2px 6px rgba(6, 78, 59, 0.16);
+        }
+        .bubble-admin {
+            background: #ffffff; color: #0f172a; border: 1px solid #e2e8f0;
+            border-radius: 1rem 1rem 1rem 0.25rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-decor font-sans text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-2 sm:px-0"></div>
+
+    <!-- BARRE DE NAVIGATION -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-emerald-950/10 shadow-sm shadow-emerald-950/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="h-16 sm:h-[70px] flex items-center justify-between gap-3">
+                <a href="accueil.html" class="inline-flex items-center gap-2.5 shrink-0 group">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#0f766e] to-[#064e3b] flex items-center justify-center shadow-md shadow-emerald-900/20 group-hover:scale-105 transition-transform">
+                        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 7v10"></path>
+                            <path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"></path>
+                        </svg>
+                    </div>
+                    <div class="leading-none">
+                        <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Ma<span class="text-amber-500">Tontine</span></span>
+                        <span class="hidden sm:block text-[10px] uppercase tracking-widest text-teal-700 font-semibold mt-0.5">Espace Membre</span>
+                    </div>
+                </a>
+
+                <nav class="hidden xl:flex items-center gap-1 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/70">
+                    <a href="accueil.html" class="nav-link"><i data-lucide="home" class="w-4 h-4 shrink-0"></i><span>Accueil</span></a>
+                    <a href="contribution.html" class="nav-link"><i data-lucide="circle-dollar-sign" class="w-4 h-4 shrink-0"></i><span>Contribution</span></a>
+                    <a href="accueil.html#jumelage-section" class="nav-link"><i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0"></i><span>Jumelage</span></a>
+                    <a href="discussion.html" class="nav-link"><i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i><span>Discussion</span></a>
+                    <a href="parrainage.html" class="nav-link"><i data-lucide="gift" class="w-4 h-4 shrink-0"></i><span>Parrainage</span></a>
+                    <a href="historique.html" class="nav-link"><i data-lucide="history" class="w-4 h-4 shrink-0"></i><span>Historique</span></a>
+                    <a href="compte.html" class="nav-link"><i data-lucide="circle-user" class="w-4 h-4 shrink-0"></i><span>Compte</span></a>
+                    <a href="assistante.html" aria-current="page" class="nav-link nav-active"><i data-lucide="bot" class="w-4 h-4 shrink-0"></i><span>Assistante</span></a>
+                    <button type="button" id="btn-logout" class="nav-logout"><i data-lucide="log-out" class="w-4 h-4 shrink-0"></i><span>Déconnexion</span></button>
+                </nav>
+
+                <button type="button" id="mobile-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false"
+                        class="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 border border-slate-200 cursor-pointer">
+                    <i id="icon-menu-open" data-lucide="menu" class="w-5 h-5"></i>
+                    <i id="icon-menu-close" data-lucide="x" class="w-5 h-5 hidden"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="xl:hidden hidden border-t border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-lg">
+            <nav class="max-w-5xl mx-auto px-4 py-4 space-y-1.5">
+                <a href="accueil.html" class="mobile-link"><i data-lucide="home" class="w-4 h-4"></i><span>Accueil</span></a>
+                <a href="contribution.html" class="mobile-link"><i data-lucide="circle-dollar-sign" class="w-4 h-4"></i><span>Contribution</span></a>
+                <a href="accueil.html#jumelage-section" class="mobile-link"><i data-lucide="arrow-left-right" class="w-4 h-4"></i><span>Jumelage</span></a>
+                <a href="discussion.html" class="mobile-link"><i data-lucide="message-circle" class="w-4 h-4"></i><span>Discussion</span></a>
+                <a href="parrainage.html" class="mobile-link"><i data-lucide="gift" class="w-4 h-4"></i><span>Parrainage</span></a>
+                <a href="historique.html" class="mobile-link"><i data-lucide="history" class="w-4 h-4"></i><span>Historique</span></a>
+                <a href="compte.html" class="mobile-link"><i data-lucide="circle-user" class="w-4 h-4"></i><span>Compte</span></a>
+                <a href="assistante.html" class="mobile-link mobile-active"><i data-lucide="bot" class="w-4 h-4"></i><span>Assistante</span></a>
+                <div class="pt-2 mt-2 border-t border-slate-100">
+                    <button type="button" id="btn-logout-mobile"
+                            class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-bold cursor-pointer">
+                        <i data-lucide="log-out" class="w-4 h-4"></i><span>Déconnexion</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ZONE DE DISCUSSION -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col">
+        <div class="flex-1 bg-white rounded-3xl border border-slate-200/80 shadow-xl shadow-emerald-950/5 overflow-hidden flex flex-col min-h-[72vh] max-h-[82vh]">
+
+            <!-- En-tête chat -->
+            <div class="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#0f766e] to-[#064e3b] text-white flex items-center gap-3 shrink-0">
+                <div class="w-10 h-10 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0 shadow">
+                    <i data-lucide="headset" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <h1 class="text-sm sm:text-base font-extrabold leading-tight">Support &amp; Assistante MaTontine</h1>
+                    <p class="text-[11px] text-teal-100/90 flex items-center gap-1.5 mt-0.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Écrivez à l'administrateur ou envoyez une photo
+                    </p>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            <div id="chat-messages" class="chat-wall flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-2.5">
+                <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-10">
+                    <div class="w-14 h-14 rounded-2xl bg-white border border-teal-100 flex items-center justify-center mb-3 shadow-sm">
+                        <i data-lucide="message-square-heart" class="w-6 h-6 text-teal-700"></i>
+                    </div>
+                    <p class="text-sm font-bold text-slate-700">Besoin d'aide ?</p>
+                    <p class="text-xs text-slate-500 mt-1 max-w-xs">Expliquez votre problème ou envoyez une capture d'écran. L'administrateur vous répondra ici.</p>
+                </div>
+            </div>
+
+            <!-- Barre d'envoi -->
+            <div class="p-3 bg-white border-t border-slate-100 flex items-end gap-2 shrink-0">
+                <label class="shrink-0 w-11 h-11 rounded-2xl bg-teal-50 hover:bg-teal-100 border border-teal-200 flex items-center justify-center cursor-pointer transition" title="Envoyer une photo">
+                    <i data-lucide="image-plus" class="w-5 h-5 text-teal-700"></i>
+                    <input type="file" id="file-input" accept="image/*" class="hidden">
+                </label>
+
+                <textarea id="msg-input" rows="1" placeholder="Écrire un message à l'administrateur..."
+                          class="flex-1 min-w-0 resize-none max-h-28 px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-500/25 focus:border-teal-600 transition"></textarea>
+
+                <button type="button" id="btn-send"
+                        class="shrink-0 w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0f766e] to-[#064e3b] text-amber-300 flex items-center justify-center shadow-md shadow-emerald-900/20 hover:opacity-95 transition cursor-pointer active:scale-95 disabled:opacity-50">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-1L0Oka24LwoneKwkf_Fb5nNzG8Nfers",
+            authDomain: "matontine-e146c.firebaseapp.com",
+            databaseURL: "https://matontine-e146c-default-rtdb.firebaseio.com",
+            projectId: "matontine-e146c",
+            storageBucket: "matontine-e146c.firebasestorage.app",
+            messagingSenderId: "94657493666",
+            appId: "1:94657493666:web:2784b87e008c31bb50b5fb"
+        };
+
+        const CLOUDINARY_CLOUD = 'lcrembf4';
+        const CLOUDINARY_PRESET = 'matontine_chat';
+        const MAX_IMAGE_MB = 5;
+        const SESSION_KEY = 'matontine_session';
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        let profile = null;
+        let uploading = false;
+
+        const $ = id => document.getElementById(id);
+
+        function safeCreateIcons() {
+            try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function timeShort(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function dayLabel(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            const today = new Date();
+            const yesterday = new Date();
+            yesterday.setDate(today.getDate() - 1);
+            if (d.toDateString() === today.toDateString()) return "Aujourd'hui";
+            if (d.toDateString() === yesterday.toDateString()) return 'Hier';
+            return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function toast(message, ok = true) {
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-bold transition-all duration-300 opacity-0 -translate-y-2 ${
+                ok ? 'bg-emerald-950 text-white border-emerald-700' : 'bg-rose-600 text-white border-rose-500'
+            }`;
+            el.textContent = message;
+            $('toast-container').appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        function autoGrow(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 112) + 'px';
+        }
+
+        async function loadProfile(uid) {
+            const snap = await db.ref('users').orderByChild('uid').equalTo(uid).once('value');
+            let entry = null;
+            snap.forEach(ch => { entry = { key: ch.key, data: ch.val() }; return true; });
+            if (!entry) {
+                toast('Profil introuvable. Veuillez vous reconnecter.', false);
+                await auth.signOut();
+                return;
+            }
+            profile = {
+                uid: uid,
+                accountKey: entry.key,
+                fullName: entry.data.fullName || 'Membre',
+                fullAccountNumber: entry.data.fullAccountNumber || ''
+            };
+            localStorage.setItem(SESSION_KEY, JSON.stringify(profile));
+            listenMessages();
+        }
+
+        function threadPath() {
+            return 'support_chats/' + profile.uid;
+        }
+
+        function listenMessages() {
+            db.ref(threadPath() + '/messages').on('value', snap => {
+                const data = snap.val() || {};
+                const list = Object.entries(data)
+                    .map(([id, m]) => ({ ...m, id }))
+                    .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+
+                renderMessages(list);
+                // Marquer comme lu côté utilisateur
+                db.ref(threadPath() + '/meta/unreadUser').set(0).catch(() => {});
+            });
+        }
+
+        function renderMessages(list) {
+            const box = $('chat-messages');
+            if (!list.length) {
+                box.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-10">
+                        <div class="w-14 h-14 rounded-2xl bg-white border border-teal-100 flex items-center justify-center mb-3 shadow-sm">
+                            <i data-lucide="message-square-heart" class="w-6 h-6 text-teal-700"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">Besoin d'aide ?</p>
+                        <p class="text-xs text-slate-500 mt-1 max-w-xs">Expliquez votre problème ou envoyez une capture d'écran. L'administrateur vous répondra ici.</p>
+                    </div>`;
+                safeCreateIcons();
+                return;
+            }
+
+            let lastDay = '';
+            box.innerHTML = list.map(m => {
+                const day = dayLabel(m.createdAt);
+                const sep = day !== lastDay
+                    ? (lastDay = day, `<div class="flex justify-center my-2"><span class="px-2.5 py-0.5 rounded-full bg-white/90 border border-slate-200 text-[10px] font-semibold text-slate-500 shadow-sm">${esc(day)}</span></div>`)
+                    : '';
+                const mine = m.senderRole === 'user';
+                const isImg = m.type === 'image';
+                const content = isImg
+                    ? `<a href="${esc(m.imageUrl)}" target="_blank" rel="noopener" class="block">
+                           <img src="${esc(m.imageUrl)}" alt="Photo" class="rounded-xl max-w-[260px] w-full max-h-64 object-cover">
+                       </a>`
+                    : `<p class="text-[13px] leading-relaxed whitespace-pre-wrap break-words px-1">${esc(m.text)}</p>`;
+
+                return `${sep}
+                    <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-[82%] ${mine ? 'bubble-me' : 'bubble-admin'} ${isImg ? 'p-1.5' : 'px-3 py-2'}">
+                            ${mine ? '' : `<p class="text-[10px] font-extrabold text-teal-700 px-1 mb-0.5">Administrateur</p>`}
+                            ${content}
+                            <p class="text-[10px] mt-1 px-1 text-right ${mine ? 'text-teal-100' : 'text-slate-400'}">${timeShort(m.createdAt)}</p>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            box.scrollTop = box.scrollHeight;
+            safeCreateIcons();
+        }
+
+        async function pushMessage(payload) {
+            const nowIso = new Date().toISOString();
+            const preview = payload.type === 'image' ? '📷 Photo envoyée' : String(payload.text || '').slice(0, 80);
+
+            await db.ref(threadPath() + '/messages').push({
+                ...payload,
+                senderRole: 'user',
+                senderUid: profile.uid,
+                senderName: profile.fullName,
+                createdAt: nowIso,
+                createdAtMs: firebase.database.ServerValue.TIMESTAMP
+            });
+
+            await db.ref(threadPath() + '/meta').transaction(cur => {
+                const c = cur || {};
+                return {
+                    ...c,
+                    uid: profile.uid,
+                    accountKey: profile.accountKey,
+                    fullName: profile.fullName,
+                    phone: profile.fullAccountNumber,
+                    lastMessage: preview,
+                    lastAt: nowIso,
+                    lastAtMs: Date.now(),
+                    unreadAdmin: (Number(c.unreadAdmin) || 0) + 1
+                };
+            });
+        }
+
+        async function sendText() {
+            const input = $('msg-input');
+            const text = (input.value || '').trim();
+            if (!text || !profile) return;
+
+            $('btn-send').disabled = true;
+            try {
+                await pushMessage({ type: 'text', text });
+                input.value = '';
+                autoGrow(input);
+            } catch (err) {
+                console.error(err);
+                toast('Message non envoyé. Réessayez.', false);
+            } finally {
+                $('btn-send').disabled = false;
+            }
+        }
+
+        async function sendImage(file) {
+            if (!file || uploading || !profile) return;
+            if (!file.type.startsWith('image/')) return toast('Seules les images sont acceptées.', false);
+            if (file.size > MAX_IMAGE_MB * 1024 * 1024) return toast(`Image trop lourde (max ${MAX_IMAGE_MB} Mo).`, false);
+
+            uploading = true;
+            toast('Envoi de la photo...');
+            try {
+                const form = new FormData();
+                form.append('file', file);
+                form.append('upload_preset', CLOUDINARY_PRESET);
+
+                const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, {
+                    method: 'POST',
+                    body: form
+                });
+                const data = await res.json();
+                if (!res.ok || !data.secure_url) throw new Error('UPLOAD_FAILED');
+
+                await pushMessage({ type: 'image', imageUrl: data.secure_url });
+                toast('Photo envoyée !');
+            } catch (err) {
+                console.error(err);
+                toast('Impossible d\'envoyer la photo. Réessayez.', false);
+            } finally {
+                uploading = false;
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = $('mobile-menu');
+            const isHidden = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !isHidden);
+            $('icon-menu-open').classList.toggle('hidden', isHidden);
+            $('icon-menu-close').classList.toggle('hidden', isHidden);
+            $('mobile-menu-btn').setAttribute('aria-expanded', String(isHidden));
+        }
+
+        async function logoutUser() {
+            try { await auth.signOut(); } catch (e) {}
+            localStorage.removeItem(SESSION_KEY);
+            window.location.href = 'index.html';
+        }
+
+        $('btn-send').addEventListener('click', sendText);
+        $('msg-input').addEventListener('input', e => autoGrow(e.target));
+        $('msg-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendText();
+            }
+        });
+        $('file-input').addEventListener('change', e => {
+            const f = e.target.files && e.target.files[0];
+            e.target.value = '';
+            sendImage(f);
+        });
+        $('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
+        $('btn-logout').addEventListener('click', logoutUser);
+        $('btn-logout-mobile').addEventListener('click', logoutUser);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            safeCreateIcons();
+            auth.onAuthStateChanged(async user => {
+                if (!user) {
+                    localStorage.removeItem(SESSION_KEY);
+                    window.location.href = 'matontine.html';
+                    return;
+                }
+                await loadProfile(user.uid);
+            });
+        });
+    </script>
+</body>
+</html>

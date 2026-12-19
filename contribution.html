@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaTontine - Contribution</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Police moderne Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Icônes Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Firebase Compat SDK v10.14.1 : App + Database + Auth -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+
+        .bg-decor {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.09) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.10) 0px, transparent 50%);
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-animate {
+            animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .nav-link {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 600; color: #475569;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .nav-link:hover { color: #115e59; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+        .nav-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+            box-shadow: 0 4px 10px rgba(6, 78, 59, 0.2);
+            border: 1px solid rgba(251, 191, 36, 0.5);
+        }
+        .nav-logout {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 700; color: #be123c;
+            background: #fff1f2; border: 1px solid #fecdd3;
+            cursor: pointer; transition: all 0.2s; white-space: nowrap; margin-left: 0.25rem;
+        }
+        .nav-logout:hover { background: #ffe4e6; }
+
+        .mobile-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem 1rem; border-radius: 0.75rem;
+            font-size: 0.875rem; font-weight: 600; color: #334155; transition: all 0.2s;
+        }
+        .mobile-link:hover { background: #f0fdfa; color: #115e59; }
+        .mobile-active {
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d !important; font-weight: 700;
+        }
+
+        /* Options de choix (cycle & montant) */
+        .option-card {
+            position: relative;
+            border: 2px solid #e2e8f0;
+            background: #ffffff;
+            border-radius: 1.25rem;
+            padding: 1rem;
+            text-align: left;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .option-card:hover { border-color: #5eead4; box-shadow: 0 6px 16px rgba(15, 118, 110, 0.08); }
+        .option-card.selected {
+            border-color: #0f766e;
+            background: linear-gradient(135deg, #f0fdfa 0%, #fffbeb 100%);
+            box-shadow: 0 8px 20px rgba(15, 118, 110, 0.15);
+        }
+        .option-card.selected .check-dot {
+            opacity: 1; transform: scale(1);
+        }
+        .check-dot {
+            position: absolute; top: 0.75rem; right: 0.75rem;
+            width: 1.25rem; height: 1.25rem; border-radius: 9999px;
+            background: #0f766e; color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; transform: scale(0.6); transition: all 0.2s;
+        }
+
+        .amount-card {
+            border: 2px solid #e2e8f0;
+            background: #ffffff;
+            border-radius: 1rem;
+            padding: 0.75rem 0.5rem;
+            font-weight: 800;
+            font-size: 0.875rem;
+            color: #0f172a;
+            text-align: center;
+            transition: all 0.2s;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .amount-card:hover { border-color: #5eead4; color: #115e59; }
+        .amount-card.selected {
+            border-color: #0f766e;
+            background: linear-gradient(to right, #0f766e, #064e3b);
+            color: #fcd34d;
+            box-shadow: 0 6px 14px rgba(6, 78, 59, 0.25);
+        }
+
+        .info-box {
+            border-radius: 1rem; padding: 0.75rem;
+            background: #f8fafc; border: 1px solid #e2e8f0;
+        }
+        .info-label {
+            font-size: 10px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.08em; color: #64748b;
+        }
+    </style>
+</head>
+<body class="bg-decor font-sans text-slate-800 antialiased min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <!-- Formes décoratives d'arrière-plan -->
+    <div class="fixed -top-24 -left-24 w-96 h-96 bg-teal-600/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed -bottom-24 -right-24 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Conteneur de notifications Toast -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-2 sm:px-0"></div>
+
+    <!-- ============================================================
+         BARRE DE NAVIGATION (EN HAUT)
+    ============================================================ -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-emerald-950/10 shadow-sm shadow-emerald-950/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="h-16 sm:h-[70px] flex items-center justify-between gap-3">
+
+                <!-- Logo -->
+                <a href="accueil.html" class="inline-flex items-center gap-2.5 shrink-0 group">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#0f766e] to-[#064e3b] flex items-center justify-center shadow-md shadow-emerald-900/20 group-hover:scale-105 transition-transform">
+                        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 7v10"></path>
+                            <path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"></path>
+                        </svg>
+                    </div>
+                    <div class="leading-none">
+                        <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Ma<span class="text-amber-500">Tontine</span></span>
+                        <span class="hidden sm:block text-[10px] uppercase tracking-widest text-teal-700 font-semibold mt-0.5">Espace Membre</span>
+                    </div>
+                </a>
+
+                <!-- Navigation Desktop -->
+                <nav class="hidden xl:flex items-center gap-1 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/70" aria-label="Navigation principale">
+                    <a href="accueil.html" class="nav-link">
+                        <i data-lucide="home" class="w-4 h-4 shrink-0"></i>
+                        <span>Accueil</span>
+                    </a>
+                    <a href="contribution.html" aria-current="page" class="nav-link nav-active">
+                        <i data-lucide="circle-dollar-sign" class="w-4 h-4 shrink-0"></i>
+                        <span>Contribution</span>
+                    </a>
+                    <a href="accueil.html#jumelage-section" class="nav-link">
+                        <i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0"></i>
+                        <span>Jumelage</span>
+                    </a>
+                    <a href="parrainage.html" class="nav-link">
+                        <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                        <span>Parrainage</span>
+                    </a>
+                    <a href="compte.html" class="nav-link">
+                        <i data-lucide="circle-user" class="w-4 h-4 shrink-0"></i>
+                        <span>Compte</span>
+                    </a>
+                    <a href="assistante.html" class="nav-link">
+                        <i data-lucide="bot" class="w-4 h-4 shrink-0"></i>
+                        <span>Assistante</span>
+                    </a>
+                    <button type="button" id="btn-logout" class="nav-logout">
+                        <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
+                        <span>Déconnexion</span>
+                    </button>
+                </nav>
+
+                <!-- Bouton menu mobile -->
+                <button type="button" id="mobile-menu-btn"
+                        aria-label="Ouvrir le menu de navigation" aria-expanded="false" aria-controls="mobile-menu"
+                        class="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 transition-all cursor-pointer active:scale-95">
+                    <i id="icon-menu-open" data-lucide="menu" class="w-5 h-5"></i>
+                    <i id="icon-menu-close" data-lucide="x" class="w-5 h-5 hidden"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Menu mobile / tablette -->
+        <div id="mobile-menu" class="xl:hidden hidden border-t border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-lg">
+            <nav class="max-w-5xl mx-auto px-4 py-4 space-y-1.5" aria-label="Navigation mobile">
+                <a href="accueil.html" class="mobile-link"><i data-lucide="home" class="w-4 h-4"></i><span>Accueil</span></a>
+                <a href="contribution.html" class="mobile-link mobile-active"><i data-lucide="circle-dollar-sign" class="w-4 h-4"></i><span>Contribution</span></a>
+                <a href="accueil.html#jumelage-section" class="mobile-link"><i data-lucide="arrow-left-right" class="w-4 h-4"></i><span>Jumelage</span></a>
+                <a href="parrainage.html" class="mobile-link"><i data-lucide="users" class="w-4 h-4"></i><span>Parrainage</span></a>
+                <a href="compte.html" class="mobile-link"><i data-lucide="circle-user" class="w-4 h-4"></i><span>Compte</span></a>
+                <a href="assistante.html" class="mobile-link"><i data-lucide="bot" class="w-4 h-4"></i><span>Assistante</span></a>
+
+                <div class="pt-2 mt-2 border-t border-slate-100">
+                    <button type="button" id="btn-logout-mobile"
+                            class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-bold transition-all cursor-pointer active:scale-[0.98]">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Déconnexion</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ============================================================
+         CONTENU PRINCIPAL
+    ============================================================ -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7 card-animate">
+
+        <!-- Titre -->
+        <section class="bg-gradient-to-br from-[#0f766e] via-[#0b5c52] to-[#064e3b] rounded-3xl p-6 sm:p-7 text-white shadow-xl shadow-emerald-950/15 relative overflow-hidden">
+            <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#fbbf24 1px, transparent 1px); background-size: 24px 24px;"></div>
+            <div class="absolute -bottom-16 -right-16 w-64 h-64 bg-amber-400/20 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="relative z-10">
+                <p class="text-[11px] uppercase tracking-widest text-amber-300 font-semibold">Nouvelle contribution</p>
+                <h1 class="text-2xl sm:text-3xl font-bold leading-tight mt-1">Lancer une contribution</h1>
+                <p class="text-sm text-teal-100/90 mt-1">Choisissez votre cycle et votre montant. Le jumelage se fait automatiquement dès qu'un récepteur est disponible.</p>
+            </div>
+        </section>
+
+        <!-- 1. Cycle -->
+        <section class="space-y-4">
+            <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-teal-700 text-white text-xs font-extrabold flex items-center justify-center">1</span>
+                <h2 class="text-lg font-bold text-slate-900">Veuillez sélectionner votre cycle</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button type="button" data-cycle="7" class="option-card">
+                    <span class="check-dot"><i data-lucide="check" class="w-3 h-3"></i></span>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cycle court</p>
+                    <p class="text-xl font-extrabold text-slate-900 mt-0.5">7 jours</p>
+                    <p class="text-sm font-bold text-amber-700 mt-1">Gain : +50%</p>
+                </button>
+
+                <button type="button" data-cycle="15" class="option-card">
+                    <span class="check-dot"><i data-lucide="check" class="w-3 h-3"></i></span>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cycle long</p>
+                    <p class="text-xl font-extrabold text-slate-900 mt-0.5">15 jours</p>
+                    <p class="text-sm font-bold text-amber-700 mt-1">Gain : +100%</p>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. Montant -->
+        <section class="space-y-4">
+            <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-teal-700 text-white text-xs font-extrabold flex items-center justify-center">2</span>
+                <h2 class="text-lg font-bold text-slate-900">Sélectionnez le montant de votre contribution</h2>
+            </div>
+
+            <div id="amount-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </section>
+
+        <!-- 3. Récapitulatif -->
+        <section id="summary" class="bg-white/95 rounded-3xl p-5 sm:p-6 border border-slate-100 shadow-md shadow-emerald-950/5 space-y-4">
+            <div class="flex items-center gap-2.5">
+                <span class="w-1.5 h-6 rounded-full bg-amber-500 inline-block"></span>
+                <h2 class="text-lg font-bold text-slate-900">Récapitulatif</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="info-box">
+                    <p class="info-label">Cycle</p>
+                    <p id="sum-cycle" class="text-sm font-bold text-slate-900 mt-0.5">—</p>
+                </div>
+                <div class="info-box">
+                    <p class="info-label">Montant</p>
+                    <p id="sum-amount" class="text-sm font-bold text-slate-900 mt-0.5">—</p>
+                </div>
+                <div class="info-box">
+                    <p class="info-label">Gain</p>
+                    <p id="sum-profit" class="text-sm font-bold text-amber-700 mt-0.5">—</p>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between rounded-2xl bg-gradient-to-r from-teal-50/70 to-amber-50/70 border border-slate-200/70 px-5 py-3.5">
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider font-semibold text-slate-500">Total à recevoir (gain inclus)</p>
+                    <p id="sum-total" class="text-xl font-extrabold text-teal-800">—</p>
+                </div>
+                <i data-lucide="hand-coins" class="w-7 h-7 text-teal-700"></i>
+            </div>
+
+            <p id="summary-hint" class="text-xs text-slate-500">Choisissez un cycle et un montant pour voir votre gain.</p>
+
+            <button type="button" id="btn-launch"
+                    class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-emerald-950 font-extrabold text-sm shadow-lg shadow-amber-900/25 transition-all active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled>
+                <i data-lucide="rocket" class="w-4 h-4"></i>
+                <span>Lancer la contribution</span>
+            </button>
+        </section>
+    </main>
+
+    <footer class="py-6 text-center text-xs text-slate-400 relative z-10">
+        &copy; 2026 <span class="font-semibold text-slate-500">MaTontine</span>. Tous droits réservés.
+    </footer>
+
+    <!-- Script principal classique (compatible file:///, mobile et éditeurs) -->
+    <script>
+        // ============================================================
+        // 1. INITIALISATION FIREBASE (COMPAT SDK) : DATABASE + AUTH
+        // ============================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-1L0Oka24LwoneKwkf_Fb5nNzG8Nfers",
+            authDomain: "matontine-e146c.firebaseapp.com",
+            databaseURL: "https://matontine-e146c-default-rtdb.firebaseio.com",
+            projectId: "matontine-e146c",
+            storageBucket: "matontine-e146c.firebasestorage.app",
+            messagingSenderId: "94657493666",
+            appId: "1:94657493666:web:2784b87e008c31bb50b5fb"
+        };
+
+        const SESSION_KEY = 'matontine_session';
+        const DAY_MS = 24 * 60 * 60 * 1000;
+        const CYCLES = {
+            7:  { days: 7,  rate: 50,  label: '7 jours' },
+            15: { days: 15, rate: 100, label: '15 jours' }
+        };
+        const AMOUNTS = [
+            10000, 20000, 30000, 50000, 100000, 150000, 200000,
+            250000, 300000, 350000, 400000, 450000, 500000, 550000
+        ];
+        const REFERRAL_PREFIX = 'MT';
+        const REFERRAL_LENGTH = 6;
+        const REFERRAL_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        const REFERRAL_MAX_ATTEMPTS = 10;
+
+        let db = null;
+        let auth = null;
+        let profile = null;
+        let selectedCycle = null;
+        let selectedAmount = null;
+        let submitting = false;
+
+        try {
+            if (typeof firebase !== 'undefined') {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                db = firebase.database();
+                auth = firebase.auth();
+            } else {
+                console.error('[MaTontine] Le SDK Firebase Compat ne s\'est pas chargé.');
+            }
+        } catch (err) {
+            console.error('[MaTontine] Erreur d\'initialisation Firebase :', err);
+        }
+
+        // ============================================================
+        // 2. UTILITAIRES
+        // ============================================================
+        function safeCreateIcons() {
+            try {
+                if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            } catch (e) {}
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function formatFCFA(n) {
+            const v = Math.round(Number(n) || 0);
+            return v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' F';
+        }
+
+        function showToast(message, type) {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const isSuccess = type === 'success';
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3.5 rounded-2xl shadow-xl border text-sm font-medium transition-all duration-300 opacity-0 -translate-y-2 ${
+                isSuccess ? 'bg-emerald-950 text-white border-emerald-700' : 'bg-rose-600 text-white border-rose-500'
+            }`;
+            toast.innerHTML = `<span class="leading-snug">${esc(message)}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ============================================================
+        // 3. CODE DE PARRAINAGE (garanti à la connexion)
+        // ============================================================
+        function generateReferralCode() {
+            const bytes = new Uint8Array(REFERRAL_LENGTH);
+            if (window.crypto && window.crypto.getRandomValues) {
+                window.crypto.getRandomValues(bytes);
+            } else {
+                for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+            }
+            let body = '';
+            for (const b of bytes) body += REFERRAL_ALPHABET[b % REFERRAL_ALPHABET.length];
+            return REFERRAL_PREFIX + body;
+        }
+
+        async function reserveReferralCode(uid, accountKey) {
+            for (let attempt = 0; attempt < REFERRAL_MAX_ATTEMPTS; attempt++) {
+                const code = generateReferralCode();
+                const result = await db.ref('referral_codes/' + code).transaction(current => {
+                    if (current === null) {
+                        return { uid: uid, accountKey: accountKey, createdAt: new Date().toISOString() };
+                    }
+                    return undefined;
+                });
+                if (result.committed) return code;
+            }
+            throw new Error('REFERRAL_CODE_EXHAUSTED');
+        }
+
+        async function ensureReferralCode(userRef, userData, uid, accountKey) {
+            const current = String(userData.referralCode || '').trim().toUpperCase();
+            if (current) {
+                const snap = await db.ref('referral_codes/' + current).once('value');
+                const owner = snap.val();
+                if (owner && owner.uid === uid) return current;
+            }
+            const newCode = await reserveReferralCode(uid, accountKey);
+            await userRef.update({ referralCode: newCode });
+            return newCode;
+        }
+
+        // ============================================================
+        // 4. PROFIL & SESSION
+        // ============================================================
+        async function loadProfile(uid) {
+            const snap = await db.ref('users').orderByChild('uid').equalTo(uid).once('value');
+            let entry = null;
+            snap.forEach(child => {
+                entry = { key: child.key, data: child.val() };
+                return true;
+            });
+
+            if (!entry) {
+                showToast('Profil introuvable. Veuillez vous reconnecter.', 'error');
+                await auth.signOut();
+                return;
+            }
+
+            const userRef = db.ref('users/' + entry.key);
+            const referralCode = await ensureReferralCode(userRef, entry.data, uid, entry.key);
+
+            profile = {
+                uid: uid,
+                accountKey: entry.key,
+                fullName: entry.data.fullName || 'Membre',
+                country: entry.data.country || "Côte d'Ivoire",
+                flag: entry.data.flag || '🇨🇮',
+                accountNumber: entry.data.accountNumber || '',
+                fullAccountNumber: entry.data.fullAccountNumber || '',
+                payoutNumber: entry.data.payoutNumber || '',
+                emergencyNumber: entry.data.emergencyNumber || '',
+                referralCode: referralCode,
+                referredBy: entry.data.referredBy || ''
+            };
+
+            localStorage.setItem(SESSION_KEY, JSON.stringify(profile));
+            updateLaunchButton();
+        }
+
+        // ============================================================
+        // 5. CHOIX DU CYCLE & DU MONTANT
+        // ============================================================
+        function buildAmountGrid() {
+            const grid = document.getElementById('amount-grid');
+            grid.innerHTML = AMOUNTS.map(a =>
+                `<button type="button" data-amount="${a}" class="amount-card">${formatFCFA(a)}</button>`
+            ).join('');
+            safeCreateIcons();
+        }
+
+        function selectCycle(days) {
+            selectedCycle = Number(days);
+            document.querySelectorAll('[data-cycle]').forEach(btn => {
+                btn.classList.toggle('selected', Number(btn.getAttribute('data-cycle')) === selectedCycle);
+            });
+            updateSummary();
+        }
+
+        function selectAmount(amount) {
+            selectedAmount = Number(amount);
+            document.querySelectorAll('[data-amount]').forEach(btn => {
+                btn.classList.toggle('selected', Number(btn.getAttribute('data-amount')) === selectedAmount);
+            });
+            updateSummary();
+        }
+
+        function computeSummary() {
+            if (!selectedCycle || !selectedAmount) return null;
+            const cycle = CYCLES[selectedCycle];
+            const profit = Math.round(selectedAmount * (cycle.rate / 100));
+            return {
+                cycleDays: cycle.days,
+                rate: cycle.rate,
+                amount: selectedAmount,
+                profit: profit,
+                totalReturn: selectedAmount + profit
+            };
+        }
+
+        function updateSummary() {
+            const s = computeSummary();
+            const hint = document.getElementById('summary-hint');
+
+            if (!s) {
+                document.getElementById('sum-cycle').textContent = selectedCycle ? CYCLES[selectedCycle].label : '—';
+                document.getElementById('sum-amount').textContent = selectedAmount ? formatFCFA(selectedAmount) : '—';
+                document.getElementById('sum-profit').textContent = '—';
+                document.getElementById('sum-total').textContent = '—';
+                hint.textContent = 'Choisissez un cycle et un montant pour voir votre gain.';
+            } else {
+                document.getElementById('sum-cycle').textContent = `${s.cycleDays} jours (+${s.rate}%)`;
+                document.getElementById('sum-amount').textContent = formatFCFA(s.amount);
+                document.getElementById('sum-profit').textContent = '+' + formatFCFA(s.profit);
+                document.getElementById('sum-total').textContent = formatFCFA(s.totalReturn);
+                hint.textContent = 'Votre contribution sera jumelée automatiquement dès qu\'un récepteur sera disponible.';
+            }
+
+            updateLaunchButton();
+        }
+
+        function updateLaunchButton() {
+            const btn = document.getElementById('btn-launch');
+            btn.disabled = submitting || !profile || !selectedCycle || !selectedAmount;
+        }
+
+        // ============================================================
+        // 6. LANCEMENT DE LA CONTRIBUTION
+        // ============================================================
+        async function launchContribution() {
+            if (submitting) return;
+
+            if (!profile) {
+                showToast('Vous devez être connecté pour lancer une contribution.', 'error');
+                return;
+            }
+            if (!selectedCycle || !selectedAmount) {
+                showToast('Veuillez choisir un cycle et un montant.', 'error');
+                return;
+            }
+            if (!db) {
+                showToast('Connexion à Firebase impossible. Rechargez la page.', 'error');
+                return;
+            }
+
+            const s = computeSummary();
+            const now = new Date();
+            const id = 'CTB-' + now.getTime() + '-' + Math.floor(Math.random() * 10000);
+
+            const contribution = {
+                id: id,
+                uid: profile.uid,
+                user: profile.fullAccountNumber,
+                amount: s.amount,
+                cycleDays: s.cycleDays,
+                rate: s.rate,
+                profit: s.profit,
+                totalReturn: s.totalReturn,
+                matchedAmount: 0,
+                remainingToMatch: s.amount,
+                confirmedPaidAmount: 0,
+                remainingToPay: s.amount,
+                status: 'En attente de jumelage d\'un récepteur',
+                progressStartedAt: null,
+                createdAt: now.toISOString(),
+                contact: {
+                    fullName: profile.fullName,
+                    flag: profile.flag,
+                    country: profile.country,
+                    fullAccountNumber: profile.fullAccountNumber,
+                    payoutNumber: profile.payoutNumber,
+                    emergencyNumber: profile.emergencyNumber
+                }
+            };
+
+            const btn = document.getElementById('btn-launch');
+            const originalHTML = btn.innerHTML;
+            submitting = true;
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Lancement en cours...</span>';
+            safeCreateIcons();
+
+            try {
+                await db.ref('contributions/' + id).set(contribution);
+                showToast('Contribution lancée ! Elle sera jumelée dès qu\'un récepteur est disponible.', 'success');
+                setTimeout(() => { window.location.href = 'accueil.html'; }, 900);
+            } catch (err) {
+                console.error('[MaTontine] Erreur lancement contribution :', err);
+                showToast('Impossible de lancer la contribution. Vérifiez votre connexion et réessayez.', 'error');
+                submitting = false;
+                btn.innerHTML = originalHTML;
+                safeCreateIcons();
+                updateLaunchButton();
+            }
+        }
+
+        // ============================================================
+        // 7. NAVIGATION MOBILE & DÉCONNEXION
+        // ============================================================
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const btn = document.getElementById('mobile-menu-btn');
+            const iconOpen = document.getElementById('icon-menu-open');
+            const iconClose = document.getElementById('icon-menu-close');
+            const isHidden = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !isHidden);
+            iconOpen.classList.toggle('hidden', isHidden);
+            iconClose.classList.toggle('hidden', isHidden);
+            btn.setAttribute('aria-expanded', String(isHidden));
+        }
+
+        async function logoutUser() {
+            try {
+                if (auth) await auth.signOut();
+            } catch (e) {}
+            localStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem('matontine_current_user');
+            window.location.href = 'matontine.html';
+        }
+
+        // ============================================================
+        // 8. DÉMARRAGE
+        // ============================================================
+        document.getElementById('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
+        document.getElementById('btn-logout').addEventListener('click', logoutUser);
+        document.getElementById('btn-logout-mobile').addEventListener('click', logoutUser);
+        document.getElementById('btn-launch').addEventListener('click', launchContribution);
+
+        document.querySelectorAll('[data-cycle]').forEach(btn => {
+            btn.addEventListener('click', () => selectCycle(btn.getAttribute('data-cycle')));
+        });
+
+        document.getElementById('amount-grid').addEventListener('click', e => {
+            const btn = e.target.closest('[data-amount]');
+            if (btn) selectAmount(btn.getAttribute('data-amount'));
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            buildAmountGrid();
+            safeCreateIcons();
+            updateSummary();
+
+            if (!auth || !db) {
+                showToast('Connexion à Firebase impossible. Rechargez la page.', 'error');
+                return;
+            }
+
+            auth.onAuthStateChanged(async user => {
+                if (!user) {
+                    localStorage.removeItem(SESSION_KEY);
+                    window.location.href = 'matontine.html';
+                    return;
+                }
+                try {
+                    await loadProfile(user.uid);
+                } catch (err) {
+                    console.error('[MaTontine] Erreur chargement profil :', err);
+                    showToast('Impossible de charger votre profil. Veuillez réessayer.', 'error');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

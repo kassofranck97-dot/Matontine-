@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaTontine - Discussion</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8fafc; color: #1e293b;
+        }
+        .bg-decor {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.09) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.10) 0px, transparent 50%);
+        }
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .msg-in { animation: fadeSlideIn 0.25s ease-out both; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+        .chat-wall {
+            background-color: #f0fdfa;
+            background-image: radial-gradient(rgba(15, 118, 110, 0.07) 1px, transparent 1px);
+            background-size: 14px 14px;
+        }
+        .chat-bubble-me {
+            background: linear-gradient(135deg, #0f766e, #064e3b);
+            color: #ffffff; border-radius: 1rem 1rem 0.25rem 1rem;
+            box-shadow: 0 2px 6px rgba(6, 78, 59, 0.15);
+        }
+        .chat-bubble-other {
+            background: #ffffff; color: #0f172a; border: 1px solid #e2e8f0;
+            border-radius: 1rem 1rem 1rem 0.25rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+        }
+        .dot-bounce span {
+            display: inline-block; width: 5px; height: 5px; margin: 0 1px;
+            border-radius: 9999px; background: #0f766e; animation: dotBounce 1.2s infinite ease-in-out;
+        }
+        .dot-bounce span:nth-child(2) { animation-delay: 0.15s; }
+        .dot-bounce span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes dotBounce {
+            0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+            40% { transform: translateY(-4px); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-decor font-sans antialiased h-[100dvh] flex flex-col overflow-hidden">
+
+    <div class="fixed -top-24 -left-24 w-96 h-96 bg-teal-600/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed -bottom-24 -right-24 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-2 sm:px-0"></div>
+
+    <!-- En-tête -->
+    <header class="relative z-10 bg-white/90 backdrop-blur-xl border-b border-emerald-950/10 shadow-sm">
+        <div class="max-w-3xl mx-auto px-3 sm:px-4 h-16 flex items-center gap-3">
+            <a href="accueil.html" aria-label="Retour à l'accueil"
+               class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 flex items-center justify-center shrink-0 transition">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-teal-700 to-teal-500 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="users-round" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-extrabold text-slate-900 truncate">Communauté MaTontine</p>
+                <p id="presence" class="text-[11px] text-slate-500 flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Connexion...
+                </p>
+            </div>
+            <a id="wa-group" href="#" target="_blank" rel="noopener"
+               class="hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5b] text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition">
+                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="#ffffff" aria-hidden="true">
+                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                </svg>
+                <span class="hidden sm:inline">Groupe WhatsApp</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Messages -->
+    <main class="relative z-10 flex-1 min-h-0 w-full max-w-3xl mx-auto p-2 sm:p-4">
+        <section class="h-full min-h-0 flex flex-col bg-white/95 rounded-3xl border border-slate-100 shadow-md shadow-emerald-950/5 overflow-hidden">
+            <div id="msgs" class="chat-wall flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 py-4 space-y-2"></div>
+
+            <!-- Indicateur de saisie -->
+            <div id="typing" class="hidden px-4 py-1.5 border-t border-slate-100 bg-white text-[11px] font-semibold text-teal-800 flex items-center gap-2">
+                <span class="dot-bounce"><span></span><span></span><span></span></span>
+                <span id="typing-text"></span>
+            </div>
+
+            <!-- Bandeau groupe fermé -->
+            <div id="group-closed-banner" class="hidden px-4 py-3 border-t border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold text-center">
+                🔒 Le groupe est actuellement fermé par l'administrateur.
+            </div>
+
+            <div id="composer" class="flex items-end gap-2 p-2.5 sm:p-3 border-t border-slate-100 bg-white">
+                <label class="shrink-0 w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center cursor-pointer hover:bg-teal-50 transition" title="Envoyer une image">
+                    <i data-lucide="image" class="w-4 h-4 text-teal-700"></i>
+                    <input id="file" type="file" accept="image/*" class="hidden">
+                </label>
+                <textarea id="input" rows="1" placeholder="Écrire à la communauté..."
+                          class="flex-1 min-w-0 resize-none max-h-32 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition"></textarea>
+                <button id="send" type="button"
+                        class="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-[#0f766e] to-[#064e3b] text-white flex items-center justify-center shadow-md shadow-emerald-900/20 active:scale-95 transition">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // ============================================================
+        // 1. CONFIGURATION
+        // ============================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-1L0Oka24LwoneKwkf_Fb5nNzG8Nfers",
+            authDomain: "matontine-e146c.firebaseapp.com",
+            databaseURL: "https://matontine-e146c-default-rtdb.firebaseio.com",
+            projectId: "matontine-e146c",
+            storageBucket: "matontine-e146c.firebasestorage.app",
+            messagingSenderId: "94657493666",
+            appId: "1:94657493666:web:2784b87e008c31bb50b5fb"
+        };
+
+        // Lien du groupe WhatsApp (facultatif)
+        const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/REMPLACER_PAR_VOTRE_LIEN';
+
+        const CLOUDINARY_CLOUD = 'lcrembf4';
+        const CLOUDINARY_PRESET = 'matontine_chat';
+        const CHAT_MAX_IMAGE_MB = 5;
+
+        const SESSION_KEY = 'matontine_session';
+        const LAST_SEEN_KEY = 'matontine_community_seen';
+        const COMMUNITY_PATH = 'community/messages';
+        const SETTINGS_PATH = 'community/settings';
+        const TYPING_ROOT = 'typing/community';
+        const PRESENCE_PATH = 'presence';
+        const MAX_MESSAGES = 200;
+        const TYPING_IDLE_MS = 3000;
+        const TYPING_STALE_MS = 6000;
+
+        let db = null;
+        let auth = null;
+        let profile = null;
+        let messages = {};
+        let online = {};
+        let typing = {};
+        let groupClosed = false;
+        let firstRender = true;
+        let listening = false;
+        let uploading = false;
+        let typingOn = false;
+        let lastTypingSent = 0;
+        let typingTimer = null;
+
+        try {
+            if (typeof firebase !== 'undefined') {
+                if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                auth = firebase.auth();
+            } else {
+                console.error('[MaTontine] Le SDK Firebase ne s\'est pas chargé.');
+            }
+        } catch (err) {
+            console.error('[MaTontine] Erreur d\'initialisation Firebase :', err);
+        }
+
+        // ============================================================
+        // 2. UTILITAIRES
+        // ============================================================
+        const $ = id => document.getElementById(id);
+
+        function icons() {
+            try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+        }
+
+        function digitsOnly(v) {
+            return String(v || '').replace(/\D+/g, '');
+        }
+
+        function samePhone(a, b) {
+            const x = digitsOnly(a);
+            const y = digitsOnly(b);
+            if (!x || !y) return false;
+            if (x === y) return true;
+            return x.length >= 8 && y.length >= 8 && x.slice(-8) === y.slice(-8);
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function linkify(escaped) {
+            return escaped.replace(/https?:\/\/[^\s<]+/g, raw => {
+                let url = raw;
+                let tail = '';
+                const m = url.match(/[.,;:!?)]+$/);
+                if (m) {
+                    tail = m[0];
+                    url = url.slice(0, -tail.length);
+                }
+                return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="underline font-semibold break-all">${url}</a>${tail}`;
+            });
+        }
+
+        function timeShort(iso) {
+            const d = new Date(iso);
+            return isNaN(d.getTime()) ? '' : d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function dayLabel(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            const today = new Date();
+            const yesterday = new Date();
+            yesterday.setDate(today.getDate() - 1);
+            if (d.toDateString() === today.toDateString()) return "Aujourd'hui";
+            if (d.toDateString() === yesterday.toDateString()) return 'Hier';
+            return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+        }
+
+        function autoGrow(el) {
+            if (!el) return;
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 128) + 'px';
+        }
+
+        function toast(message, ok = true) {
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3.5 rounded-2xl shadow-xl border text-sm font-medium transition-all duration-300 opacity-0 -translate-y-2 ${
+                ok ? 'bg-emerald-950 text-white border-emerald-700' : 'bg-rose-600 text-white border-rose-500'
+            }`;
+            el.innerHTML = `<span class="leading-snug">${esc(message)}</span>`;
+            $('toast-container').appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 4000);
+        }
+
+        function isMine(phone) {
+            return !!profile && samePhone(phone, profile.fullAccountNumber);
+        }
+
+        function markSeen() {
+            if (!document.hidden) localStorage.setItem(LAST_SEEN_KEY, String(Date.now()));
+        }
+
+        // ============================================================
+        // 3. PROFIL, PRÉSENCE & ÉCOUTE
+        // ============================================================
+        async function loadProfile(uid) {
+            const snap = await db.ref('users').orderByChild('uid').equalTo(uid).once('value');
+            let entry = null;
+            snap.forEach(ch => { entry = ch.val(); return true; });
+
+            if (!entry) {
+                toast('Profil introuvable. Veuillez vous reconnecter.', false);
+                await auth.signOut();
+                return;
+            }
+
+            profile = {
+                uid: uid,
+                fullName: entry.fullName || 'Membre',
+                fullAccountNumber: entry.fullAccountNumber || ''
+            };
+            setupPresence();
+            listen();
+        }
+
+        function setupPresence() {
+            const presRef = db.ref(PRESENCE_PATH + '/' + profile.uid);
+            const typRef = db.ref(TYPING_ROOT + '/' + profile.uid);
+
+            db.ref('.info/connected').on('value', snap => {
+                if (!snap.val()) return;
+                presRef.onDisconnect().remove();
+                typRef.onDisconnect().remove();
+                presRef.set({ name: profile.fullName, at: Date.now() });
+            });
+
+            window.addEventListener('pagehide', () => {
+                presRef.remove();
+                typRef.remove();
+            });
+
+            db.ref(PRESENCE_PATH).on('value', snap => {
+                online = snap.val() || {};
+                renderPresence();
+            });
+        }
+
+        function listen() {
+            if (listening) return;
+            listening = true;
+
+            db.ref('.info/connected').on('value', snap => {
+                if (!snap.val()) {
+                    $('presence').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Reconnexion...';
+                }
+            });
+
+            // État ouvert / fermé du groupe (piloté par admin_groupe.html)
+            db.ref(SETTINGS_PATH).on('value', snap => {
+                groupClosed = !!(snap.val() && snap.val().closed);
+                $('group-closed-banner').classList.toggle('hidden', !groupClosed);
+                $('composer').classList.toggle('hidden', groupClosed);
+                if (groupClosed) {
+                    clearTimeout(typingTimer);
+                    setTyping(false);
+                }
+            });
+
+            db.ref(COMMUNITY_PATH).limitToLast(MAX_MESSAGES).on('value', snap => {
+                messages = snap.val() || {};
+                render();
+                markSeen();
+            });
+
+            db.ref(TYPING_ROOT).on('value', snap => {
+                typing = snap.val() || {};
+                renderTyping();
+            });
+
+            setInterval(() => { renderTyping(); renderPresence(); }, 1000);
+        }
+
+        function renderPresence() {
+            const n = Object.keys(online).length;
+            if (!profile) return;
+            $('presence').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>${n} membre${n > 1 ? 's' : ''} en ligne`;
+        }
+
+        // ============================================================
+        // 4. INDICATEUR « ... ÉCRIT »
+        // ============================================================
+        function setTyping(on) {
+            if (!profile) return;
+            const ref = db.ref(TYPING_ROOT + '/' + profile.uid);
+
+            if (on) {
+                if (!typingOn || Date.now() - lastTypingSent > 2500) {
+                    ref.set({ name: profile.fullName, at: Date.now() });
+                    lastTypingSent = Date.now();
+                }
+                typingOn = true;
+            } else if (typingOn) {
+                ref.remove();
+                typingOn = false;
+            }
+        }
+
+        function notifyTyping() {
+            if (groupClosed) return;
+            setTyping(true);
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => setTyping(false), TYPING_IDLE_MS);
+        }
+
+        function renderTyping() {
+            if (!profile) return;
+            const now = Date.now();
+            const names = Object.entries(typing)
+                .filter(([uid, t]) => uid !== profile.uid && t && now - t.at < TYPING_STALE_MS)
+                .map(([, t]) => t.name || 'Membre');
+
+            const bar = $('typing');
+            if (!names.length || groupClosed) {
+                bar.classList.add('hidden');
+                return;
+            }
+
+            let text;
+            if (names.length === 1) text = `${names[0]} écrit…`;
+            else if (names.length === 2) text = `${names[0]} et ${names[1]} écrivent…`;
+            else text = `${names[0]}, ${names[1]} et ${names.length - 2} autre${names.length - 2 > 1 ? 's' : ''} écrivent…`;
+
+            $('typing-text').textContent = text;
+            bar.classList.remove('hidden');
+        }
+
+        // ============================================================
+        // 5. AFFICHAGE DES MESSAGES
+        // ============================================================
+        function render() {
+            if (!profile) return;
+
+            const box = $('msgs');
+            const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+
+            const list = Object.entries(messages)
+                .map(([id, m]) => ({ ...m, id }))
+                .filter(m => m && m.createdAt)
+                .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+
+            if (!list.length) {
+                box.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-10">
+                        <div class="w-14 h-14 rounded-2xl bg-white border border-teal-100 flex items-center justify-center mb-3 shadow-sm">
+                            <i data-lucide="message-circle" class="w-6 h-6 text-teal-600"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-600">Aucun message pour l'instant</p>
+                        <p class="text-xs text-slate-400">Dites bonjour à la communauté.</p>
+                    </div>`;
+                icons();
+                firstRender = false;
+                return;
+            }
+
+            let lastDay = '';
+            box.innerHTML = list.map(m => {
+                const day = dayLabel(m.createdAt);
+                let sep = '';
+                if (day !== lastDay) {
+                    lastDay = day;
+                    sep = `<div class="flex justify-center my-3"><span class="px-2.5 py-0.5 rounded-full bg-white/90 border border-slate-200 text-[10px] font-semibold text-slate-500 shadow-sm">${esc(day)}</span></div>`;
+                }
+
+                const isAdmin = m.senderRole === 'admin';
+                const mine = !isAdmin && isMine(m.senderPhone);
+                const isImage = m.type === 'image';
+                const body = isImage
+                    ? `<a href="${esc(m.imageUrl)}" target="_blank" rel="noopener" class="block">
+                           <img src="${esc(m.imageUrl)}" alt="Image" class="rounded-xl w-full max-h-64 object-cover">
+                       </a>`
+                    : `<p class="text-[13px] leading-relaxed whitespace-pre-wrap break-words px-1">${linkify(esc(m.text))}</p>`;
+
+                const nameLine = isAdmin
+                    ? `<p class="text-[10px] font-extrabold text-amber-600 px-1.5 pt-0.5 mb-0.5">👑 Administrateur</p>`
+                    : (mine ? '' : `<p class="text-[10px] font-bold text-teal-700 px-1.5 pt-0.5 mb-0.5">${esc(m.senderName || 'Membre')}</p>`);
+
+                return `${sep}
+                    <div class="flex ${mine ? 'justify-end' : 'justify-start'} msg-in">
+                        <div class="max-w-[82%] sm:max-w-[70%] ${mine ? 'chat-bubble-me' : 'chat-bubble-other'} ${isImage ? 'p-1.5' : 'px-2.5 py-2'}">
+                            ${nameLine}
+                            ${body}
+                            <p class="text-[10px] mt-1 px-1 text-right ${mine ? 'text-teal-100' : 'text-slate-400'}">${timeShort(m.createdAt)}</p>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            if (firstRender || nearBottom) box.scrollTop = box.scrollHeight;
+            firstRender = false;
+            icons();
+        }
+
+        // ============================================================
+        // 6. ENVOI (texte & images)
+        // ============================================================
+        async function push(payload) {
+            if (!profile) return;
+            await db.ref(COMMUNITY_PATH).push({
+                ...payload,
+                senderPhone: profile.fullAccountNumber,
+                senderName: profile.fullName,
+                createdAt: new Date().toISOString()
+            });
+        }
+
+        async function sendText() {
+            if (groupClosed) return toast("Le groupe est fermé par l'administrateur.", false);
+            const input = $('input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            clearTimeout(typingTimer);
+            setTyping(false);
+            input.value = '';
+            autoGrow(input);
+
+            try {
+                await push({ type: 'text', text: text });
+            } catch (err) {
+                input.value = text;
+                autoGrow(input);
+                toast('Message non envoyé. Réessayez.', false);
+            }
+        }
+
+        async function sendImage(file) {
+            if (groupClosed) return toast("Le groupe est fermé par l'administrateur.", false);
+            if (!file || uploading) return;
+            if (!file.type.startsWith('image/')) return toast('Seules les images sont acceptées.', false);
+            if (file.size > CHAT_MAX_IMAGE_MB * 1024 * 1024) {
+                return toast(`Image trop lourde (maximum ${CHAT_MAX_IMAGE_MB} Mo).`, false);
+            }
+
+            uploading = true;
+            toast("Envoi de l'image...");
+            try {
+                const form = new FormData();
+                form.append('file', file);
+                form.append('upload_preset', CLOUDINARY_PRESET);
+
+                const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, {
+                    method: 'POST',
+                    body: form
+                });
+                const data = await res.json();
+                if (!res.ok || !data.secure_url) throw new Error('UPLOAD_FAILED');
+
+                await push({ type: 'image', imageUrl: data.secure_url });
+            } catch (err) {
+                console.warn('[MaTontine] Envoi image :', err);
+                toast("Impossible d'envoyer l'image. Vérifiez la connexion.", false);
+            } finally {
+                uploading = false;
+            }
+        }
+
+        // ============================================================
+        // 7. ÉVÉNEMENTS & DÉMARRAGE
+        // ============================================================
+        function setupGroupLink() {
+            if (WHATSAPP_GROUP_URL && !WHATSAPP_GROUP_URL.includes('REMPLACER')) {
+                const a = $('wa-group');
+                a.href = WHATSAPP_GROUP_URL;
+                a.classList.remove('hidden');
+            }
+        }
+
+        $('send').addEventListener('click', sendText);
+
+        $('input').addEventListener('input', e => {
+            autoGrow(e.target);
+            if (e.target.value.trim()) notifyTyping();
+            else { clearTimeout(typingTimer); setTyping(false); }
+        });
+
+        $('input').addEventListener('blur', () => {
+            clearTimeout(typingTimer);
+            setTyping(false);
+        });
+
+        $('input').addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendText();
+            }
+        });
+
+        $('file').addEventListener('change', e => {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            sendImage(file);
+        });
+
+        document.addEventListener('visibilitychange', () => markSeen());
+
+        document.addEventListener('DOMContentLoaded', () => {
+            icons();
+            setupGroupLink();
+
+            if (!auth || !db) {
+                toast('Connexion à Firebase impossible. Rechargez la page.', false);
+                return;
+            }
+
+            auth.onAuthStateChanged(async user => {
+                if (!user) {
+                    localStorage.removeItem(SESSION_KEY);
+                    window.location.href = 'matontine.html';
+                    return;
+                }
+                try {
+                    await loadProfile(user.uid);
+                } catch (err) {
+                    console.error('[MaTontine] Erreur chargement profil :', err);
+                    toast('Impossible de charger votre profil. Rechargez la page.', false);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

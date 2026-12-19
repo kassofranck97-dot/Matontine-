@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MaTontine Admin - Messages Support</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0; background-color: #f8fafc; color: #1e293b;
+        }
+        #gate { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: #f8fafc; }
+        #gate.hidden { display: none; }
+        .chat-wall {
+            background-color: #f0fdfa;
+            background-image: radial-gradient(rgba(15, 118, 110, 0.08) 1px, transparent 1px);
+            background-size: 14px 14px;
+        }
+        .bubble-admin {
+            background: linear-gradient(135deg, #0f766e, #064e3b);
+            color: #ffffff; border-radius: 1rem 1rem 0.25rem 1rem;
+            box-shadow: 0 2px 6px rgba(6, 78, 59, 0.16);
+        }
+        .bubble-user {
+            background: #ffffff; color: #0f172a; border: 1px solid #e2e8f0;
+            border-radius: 1rem 1rem 1rem 0.25rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <!-- ÉCRAN D'ACCÈS ADMIN -->
+    <div id="gate">
+        <div id="gate-content" class="text-center px-4 w-full max-w-xs">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-950 text-amber-300 flex items-center justify-center mb-3">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <p id="gate-text" class="text-sm font-bold text-slate-700">Vérification de l'accès…</p>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-2 sm:px-0"></div>
+
+    <!-- BARRE SUPÉRIEURE -->
+    <header class="shrink-0 z-30 bg-emerald-950 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center font-extrabold shadow shrink-0">
+                    <i data-lucide="message-square-text" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </div>
+                <div class="leading-none truncate">
+                    <span class="text-sm sm:text-lg font-extrabold tracking-tight">Ma<span class="text-amber-400">Tontine</span> Admin</span>
+                    <span class="block text-[9px] sm:text-[10px] uppercase tracking-widest text-teal-200 font-semibold mt-0.5">Messages Support</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="accueil.html" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold transition">Accueil</a>
+                <button type="button" id="btn-logout" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] sm:text-xs font-bold transition cursor-pointer">Déconnexion</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- INTERFACE 2 COLONNES (mobile = vue liste OU vue chat plein écran) -->
+    <main class="flex-1 min-h-0 max-w-7xl w-full mx-auto sm:px-6 sm:py-4 flex flex-col">
+        <div class="flex-1 min-h-0 bg-white sm:rounded-3xl sm:border border-slate-200 sm:shadow-lg overflow-hidden grid grid-cols-1 md:grid-cols-12">
+
+            <!-- LISTE DES CONVERSATIONS -->
+            <aside id="sidebar-panel" class="md:col-span-4 md:border-r border-slate-200 flex flex-col min-h-0 h-full">
+                <div class="p-3 border-b border-slate-100 bg-slate-50/70 shrink-0">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="search-input" placeholder="Rechercher un membre..."
+                               class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500/30">
+                    </div>
+                </div>
+                <div id="threads-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 min-h-0">
+                    <p class="text-center text-xs text-slate-400 py-8">Chargement…</p>
+                </div>
+            </aside>
+
+            <!-- CONVERSATION ACTIVE -->
+            <section id="chat-panel" class="hidden md:flex md:col-span-8 flex-col min-h-0 h-full">
+                <div id="active-header" class="px-3 sm:px-4 py-2.5 sm:py-3 bg-gradient-to-r from-teal-50 to-amber-50/50 border-b border-slate-200 flex items-center gap-2.5 shrink-0">
+                    <button type="button" id="btn-back" aria-label="Retour aux conversations"
+                            class="md:hidden w-8 h-8 rounded-xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer active:scale-95">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    </button>
+                    <div class="w-9 h-9 rounded-full bg-teal-700 text-white flex items-center justify-center text-xs font-extrabold shrink-0" id="active-avatar">?</div>
+                    <div class="min-w-0 flex-1">
+                        <p id="active-name" class="text-sm font-extrabold text-slate-900 truncate">Sélectionnez une conversation</p>
+                        <p id="active-phone" class="text-[11px] text-slate-500 truncate">—</p>
+                    </div>
+                </div>
+
+                <div id="chat-messages" class="chat-wall flex-1 overflow-y-auto px-3 sm:px-4 py-3 sm:py-4 space-y-2.5 min-h-0">
+                    <div class="h-full flex items-center justify-center text-center text-slate-400 text-xs">
+                        Choisissez un membre à gauche pour lire ses messages et répondre.
+                    </div>
+                </div>
+
+                <div id="composer" class="hidden p-2.5 sm:p-3 bg-white border-t border-slate-200 flex items-end gap-2 shrink-0" style="padding-bottom: max(0.625rem, env(safe-area-inset-bottom));">
+                    <label class="shrink-0 w-10 h-10 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 flex items-center justify-center cursor-pointer transition" title="Envoyer une photo">
+                        <i data-lucide="image-plus" class="w-4 h-4 text-teal-700"></i>
+                        <input type="file" id="file-input" accept="image/*" class="hidden">
+                    </label>
+                    <textarea id="msg-input" rows="1" placeholder="Répondre au membre..."
+                              class="flex-1 min-w-0 resize-none max-h-28 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-500/25"></textarea>
+                    <button type="button" id="btn-send"
+                            class="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-[#0f766e] to-[#064e3b] text-amber-300 flex items-center justify-center shadow-md cursor-pointer active:scale-95 disabled:opacity-50">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-1L0Oka24LwoneKwkf_Fb5nNzG8Nfers",
+            authDomain: "matontine-e146c.firebaseapp.com",
+            databaseURL: "https://matontine-e146c-default-rtdb.firebaseio.com",
+            projectId: "matontine-e146c",
+            storageBucket: "matontine-e146c.firebasestorage.app",
+            messagingSenderId: "94657493666",
+            appId: "1:94657493666:web:2784b87e008c31bb50b5fb"
+        };
+
+        const CLOUDINARY_CLOUD = 'lcrembf4';
+        const CLOUDINARY_PRESET = 'matontine_chat';
+        const MAX_IMAGE_MB = 5;
+        const SESSION_KEY = 'matontine_session';
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        let threads = {};
+        let activeUid = null;
+        let activeRef = null;
+        let activeFn = null;
+        let uploading = false;
+
+        const $ = id => document.getElementById(id);
+
+        function safeCreateIcons() {
+            try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function timeShort(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function dateShort(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+        }
+
+        function toast(message, ok = true) {
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-bold transition-all duration-300 opacity-0 -translate-y-2 ${
+                ok ? 'bg-emerald-950 text-white border-emerald-700' : 'bg-rose-600 text-white border-rose-500'
+            }`;
+            el.textContent = message;
+            $('toast-container').appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        function autoGrow(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 112) + 'px';
+        }
+
+        function showChatMobile() {
+            $('sidebar-panel').classList.add('hidden', 'md:flex');
+            $('chat-panel').classList.remove('hidden');
+            $('chat-panel').classList.add('flex');
+        }
+
+        function showListMobile() {
+            $('sidebar-panel').classList.remove('hidden');
+            $('chat-panel').classList.add('hidden');
+            $('chat-panel').classList.remove('flex');
+            activeUid = null;
+            renderThreads();
+        }
+
+        // ============================================================
+        // ACCÈS ADMIN
+        // ============================================================
+        async function sha256Hex(text) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+            return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function hasAdminAccess(user) {
+            const snap = await db.ref('admins/' + user.uid).once('value');
+            return snap.exists();
+        }
+
+        async function activateWithCode(user, code) {
+            const hash = await sha256Hex(code.trim());
+            try {
+                await db.ref('admins/' + user.uid).set(hash);
+            } catch (err) {
+                if (String(err && (err.code || err.message) || '').toUpperCase().includes('PERMISSION')) return false;
+                throw err;
+            }
+            try { await db.ref('admin_codes/' + hash).remove(); } catch (e) {}
+            return true;
+        }
+
+        function setGate(visible, text) {
+            if (text !== undefined) $('gate-text').textContent = text;
+            $('gate').classList.toggle('hidden', !visible);
+        }
+
+        function showCodeForm() {
+            setGate(true, '');
+            const box = $('gate-content');
+            box.innerHTML = '';
+
+            const title = document.createElement('p');
+            title.className = 'text-sm font-bold text-slate-700 mb-3';
+            title.textContent = "Code d'administrateur";
+
+            const form = document.createElement('form');
+            form.className = 'space-y-3 w-72 mx-auto';
+
+            const input = document.createElement('input');
+            input.type = 'password';
+            input.required = true;
+            input.placeholder = 'Entrez le code';
+            input.className = 'w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30';
+
+            const btn = document.createElement('button');
+            btn.type = 'submit';
+            btn.className = 'w-full py-2.5 rounded-xl bg-emerald-950 text-amber-300 text-sm font-extrabold cursor-pointer disabled:opacity-50';
+            btn.textContent = 'Valider';
+
+            form.appendChild(input);
+            form.appendChild(btn);
+            box.appendChild(title);
+            box.appendChild(form);
+
+            form.addEventListener('submit', async e => {
+                e.preventDefault();
+                btn.disabled = true;
+                try {
+                    const ok = await activateWithCode(auth.currentUser, input.value);
+                    if (ok) {
+                        setGate(false);
+                        startListeners();
+                        toast('Accès administrateur activé.');
+                    } else {
+                        toast('Code invalide.', false);
+                        input.value = '';
+                        input.focus();
+                    }
+                } catch (err) {
+                    toast('Activation impossible.', false);
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+            setTimeout(() => input.focus(), 50);
+        }
+
+        // ============================================================
+        // CONVERSATIONS
+        // ============================================================
+        function startListeners() {
+            db.ref('support_chats').on('value', snap => {
+                threads = snap.val() || {};
+                renderThreads();
+            });
+        }
+
+        function renderThreads() {
+            const q = ($('search-input').value || '').trim().toLowerCase();
+            const list = Object.entries(threads)
+                .map(([uid, val]) => ({ uid, meta: (val && val.meta) || {} }))
+                .filter(t => !q || `${t.meta.fullName || ''} ${t.meta.phone || ''}`.toLowerCase().includes(q))
+                .sort((a, b) => (b.meta.lastAtMs || 0) - (a.meta.lastAtMs || 0));
+
+            const container = $('threads-list');
+            if (!list.length) {
+                container.innerHTML = '<p class="text-center text-xs text-slate-400 py-8">Aucun message pour le moment.</p>';
+                return;
+            }
+
+            container.innerHTML = list.map(t => {
+                const isActive = t.uid === activeUid;
+                const name = t.meta.fullName || 'Membre';
+                const unread = Number(t.meta.unreadAdmin) || 0;
+                const initial = name.trim().charAt(0).toUpperCase() || '?';
+
+                return `
+                    <button type="button" data-uid="${esc(t.uid)}"
+                            class="w-full text-left px-3.5 py-3 flex items-center gap-3 hover:bg-teal-50/70 transition cursor-pointer ${isActive ? 'bg-teal-50 border-l-4 border-teal-700' : ''}">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-teal-700 to-teal-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0">${esc(initial)}</div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs font-extrabold text-slate-900 truncate">${esc(name)}</p>
+                                <span class="text-[10px] text-slate-400 shrink-0">${dateShort(t.meta.lastAt)}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 mt-0.5">
+                                <p class="text-[11px] text-slate-500 truncate">${esc(t.meta.lastMessage || '')}</p>
+                                ${unread > 0 ? `<span class="min-w-[1.25rem] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">${unread}</span>` : ''}
+                            </div>
+                        </div>
+                    </button>`;
+            }).join('');
+        }
+
+        function openThread(uid) {
+            if (activeRef && activeFn) activeRef.off('value', activeFn);
+            activeUid = uid;
+
+            const meta = (threads[uid] && threads[uid].meta) || {};
+            const name = meta.fullName || 'Membre';
+            $('active-avatar').textContent = name.trim().charAt(0).toUpperCase() || '?';
+            $('active-name').textContent = name;
+            $('active-phone').textContent = meta.phone || '—';
+            $('composer').classList.remove('hidden');
+
+            showChatMobile();
+            renderThreads();
+
+            db.ref('support_chats/' + uid + '/meta/unreadAdmin').set(0).catch(() => {});
+
+            activeRef = db.ref('support_chats/' + uid + '/messages');
+            activeFn = snap => {
+                const data = snap.val() || {};
+                const list = Object.entries(data)
+                    .map(([id, m]) => ({ ...m, id }))
+                    .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+                renderMessages(list);
+                db.ref('support_chats/' + uid + '/meta/unreadAdmin').set(0).catch(() => {});
+            };
+            activeRef.on('value', activeFn);
+        }
+
+        function renderMessages(list) {
+            const box = $('chat-messages');
+            if (!list.length) {
+                box.innerHTML = '<div class="h-full flex items-center justify-center text-xs text-slate-400">Aucun message dans cette conversation.</div>';
+                return;
+            }
+            box.innerHTML = list.map(m => {
+                const isAdmin = m.senderRole === 'admin';
+                const isImg = m.type === 'image';
+                const content = isImg
+                    ? `<a href="${esc(m.imageUrl)}" target="_blank" rel="noopener" class="block">
+                           <img src="${esc(m.imageUrl)}" alt="Photo" class="rounded-xl max-w-[240px] w-full max-h-60 object-cover">
+                       </a>`
+                    : `<p class="text-[13px] leading-relaxed whitespace-pre-wrap break-words px-1">${esc(m.text)}</p>`;
+                return `
+                    <div class="flex ${isAdmin ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-[82%] ${isAdmin ? 'bubble-admin' : 'bubble-user'} ${isImg ? 'p-1.5' : 'px-3 py-2'}">
+                            ${content}
+                            <p class="text-[10px] mt-1 px-1 text-right ${isAdmin ? 'text-teal-100' : 'text-slate-400'}">${timeShort(m.createdAt)}</p>
+                        </div>
+                    </div>`;
+            }).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function pushAdminMessage(payload) {
+            if (!activeUid) return;
+            const nowIso = new Date().toISOString();
+            const preview = payload.type === 'image' ? '📷 Photo (Admin)' : String(payload.text || '').slice(0, 80);
+
+            await db.ref('support_chats/' + activeUid + '/messages').push({
+                ...payload,
+                senderRole: 'admin',
+                senderName: 'Administrateur',
+                createdAt: nowIso,
+                createdAtMs: firebase.database.ServerValue.TIMESTAMP
+            });
+
+            await db.ref('support_chats/' + activeUid + '/meta').transaction(cur => {
+                const c = cur || {};
+                return {
+                    ...c,
+                    lastMessage: preview,
+                    lastAt: nowIso,
+                    lastAtMs: Date.now(),
+                    unreadUser: (Number(c.unreadUser) || 0) + 1
+                };
+            });
+        }
+
+        async function sendText() {
+            const input = $('msg-input');
+            const text = (input.value || '').trim();
+            if (!text || !activeUid) return;
+            $('btn-send').disabled = true;
+            try {
+                await pushAdminMessage({ type: 'text', text });
+                input.value = '';
+                autoGrow(input);
+            } catch (err) {
+                toast('Réponse non envoyée.', false);
+            } finally {
+                $('btn-send').disabled = false;
+            }
+        }
+
+        async function sendImage(file) {
+            if (!file || uploading || !activeUid) return;
+            if (!file.type.startsWith('image/')) return toast('Seules les images sont acceptées.', false);
+            if (file.size > MAX_IMAGE_MB * 1024 * 1024) return toast(`Image trop lourde (max ${MAX_IMAGE_MB} Mo).`, false);
+
+            uploading = true;
+            toast('Envoi de la photo...');
+            try {
+                const form = new FormData();
+                form.append('file', file);
+                form.append('upload_preset', CLOUDINARY_PRESET);
+                const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, { method: 'POST', body: form });
+                const data = await res.json();
+                if (!res.ok || !data.secure_url) throw new Error('UPLOAD_FAILED');
+                await pushAdminMessage({ type: 'image', imageUrl: data.secure_url });
+                toast('Photo envoyée !');
+            } catch (err) {
+                toast('Impossible d\'envoyer la photo.', false);
+            } finally {
+                uploading = false;
+            }
+        }
+
+        $('threads-list').addEventListener('click', e => {
+            const btn = e.target.closest('[data-uid]');
+            if (btn) openThread(btn.dataset.uid);
+        });
+        $('btn-back').addEventListener('click', showListMobile);
+        $('search-input').addEventListener('input', renderThreads);
+        $('btn-send').addEventListener('click', sendText);
+        $('msg-input').addEventListener('input', e => autoGrow(e.target));
+        $('msg-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); }
+        });
+        $('file-input').addEventListener('change', e => {
+            const f = e.target.files && e.target.files[0];
+            e.target.value = '';
+            sendImage(f);
+        });
+        $('btn-logout').addEventListener('click', async () => {
+            try { await auth.signOut(); } catch (e) {}
+            localStorage.removeItem(SESSION_KEY);
+            window.location.href = 'matontine.html';
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            safeCreateIcons();
+            auth.onAuthStateChanged(async user => {
+                if (!user) { window.location.href = 'matontine.html'; return; }
+                setGate(true, 'Vérification de l\'accès…');
+                try {
+                    if (await hasAdminAccess(user)) {
+                        setGate(false);
+                        startListeners();
+                    } else {
+                        showCodeForm();
+                    }
+                } catch (err) {
+                    setGate(true, 'Vérification impossible. Rechargez la page.');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

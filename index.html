@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaTontine - Connexion & Inscription</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Police moderne Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Icônes Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Firebase Compat SDK v10.14.1 : App + Database + Auth -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .form-animate { animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .bg-decor {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.09) 0px, transparent 50%);
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-decor font-sans text-slate-800 antialiased min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 lg:p-8 relative overflow-x-hidden">
+
+    <div class="fixed -top-24 -left-24 w-96 h-96 bg-teal-600/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed -bottom-24 -right-24 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <main class="w-full max-w-5xl bg-white rounded-3xl shadow-2xl shadow-emerald-950/10 overflow-hidden grid grid-cols-1 lg:grid-cols-12 relative z-10 border border-slate-100">
+
+        <!-- Panneau Latéral Gauche -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-[#0f766e] via-[#0b5c52] to-[#064e3b] text-white p-7 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+            <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#fbbf24 1px, transparent 1px); background-size: 24px 24px;"></div>
+            <div class="absolute -bottom-16 -right-16 w-64 h-64 bg-amber-400/20 rounded-full blur-2xl pointer-events-none"></div>
+
+            <div class="relative z-10">
+                <div class="inline-flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shadow-lg shadow-amber-900/30">
+                        <svg class="w-7 h-7 text-emerald-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 7v10"></path>
+                            <path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="text-2xl font-extrabold tracking-tight block leading-none">Ma<span class="text-amber-400">Tontine</span></span>
+                        <span class="text-[11px] uppercase tracking-widest text-teal-100 font-medium mt-0.5 block">Épargne Solidaire</span>
+                    </div>
+                </div>
+
+                <div class="mt-8 lg:mt-12">
+                    <h1 id="hero-title" class="text-2xl sm:text-3xl font-bold leading-tight text-white">
+                        Épargnez ensemble, réalisez vos projets.
+                    </h1>
+                    <p id="hero-desc" class="mt-3 text-teal-100/90 text-sm sm:text-base leading-relaxed">
+                        Gérez vos cotisations en toute transparence, recevez vos fonds en sécurité et suivez votre épargne collective à tout moment.
+                    </p>
+
+                    <div class="mt-6 p-4 rounded-2xl bg-white/10 backdrop-blur-sm border border-amber-400/30 flex items-start gap-3 shadow-lg shadow-emerald-950/20">
+                        <div class="w-9 h-9 rounded-xl bg-amber-400/20 flex items-center justify-center shrink-0 text-amber-300 mt-0.5">
+                            <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">Système P2P & Jumelage</h3>
+                            <p class="text-xs sm:text-sm text-white/95 leading-snug">
+                                MaTontine fonctionne sur un modèle de transfert direct de membre à membre. Grâce au <strong>jumelage automatique</strong>, chaque participant est mis en relation avec un autre membre pour envoyer ou recevoir ses fonds directement et rapidement, sans intermédiaire.
+                            </p>
+                            <button type="button" onclick="openJumelageModal()" class="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 hover:text-white text-xs font-semibold transition-all border border-amber-400/30 cursor-pointer">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                                <span>Comment fonctionne le jumelage ?</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="relative z-10 mt-8 pt-6 border-t border-white/15 space-y-3.5">
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center shrink-0 text-amber-300">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-semibold text-white">Transactions sécurisées</h3>
+                        <p class="text-xs text-teal-100/80">Protection avancée de vos données et de vos fonds.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center shrink-0 text-amber-300">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-semibold text-white">Solidarité & Confiance</h3>
+                        <p class="text-xs text-teal-100/80">Suivi clair des tours et validation rapide entre membres.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panneau Droit -->
+        <div class="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center bg-white">
+            <div id="tabs-container" class="w-full max-w-md mx-auto mb-7">
+                <div class="bg-slate-100 p-1.5 rounded-2xl grid grid-cols-2">
+                    <button type="button" id="tab-login" onclick="switchTab('login')"
+                        class="py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-300 bg-white text-teal-800 shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        Connexion
+                    </button>
+                    <button type="button" id="tab-register" onclick="switchTab('register')"
+                        class="py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-300 text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        Inscription
+                    </button>
+                </div>
+            </div>
+
+            <div class="w-full max-w-md mx-auto">
+
+                <!-- CONNEXION -->
+                <form id="form-login" class="space-y-5 form-animate" novalidate>
+                    <div class="text-center sm:text-left">
+                        <h2 class="text-2xl font-bold text-slate-900">Bon retour parmi nous</h2>
+                        <p class="text-sm text-slate-500 mt-1">Connectez-vous pour accéder à votre espace MaTontine.</p>
+                    </div>
+
+                    <div id="login-alert" class="hidden rounded-xl p-3.5 text-sm font-medium border flex items-start gap-2.5"></div>
+
+                    <div>
+                        <label for="login-account" class="block text-sm font-medium text-slate-700 mb-1.5">Numéro de compte</label>
+                        <div class="flex rounded-xl border border-slate-200 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-600/20 focus-within:border-teal-600 transition-all overflow-hidden">
+                            <select id="login-country" name="login-country" aria-label="Pays et indicatif"
+                                class="bg-slate-100/90 border-r border-slate-200 px-2.5 sm:px-3 py-3 text-sm font-semibold text-slate-700 focus:outline-none cursor-pointer shrink-0">
+                                <option value="+225" data-country="Côte d'Ivoire" data-flag="🇨🇮" selected>🇨🇮 +225</option>
+                                <option value="+228" data-country="Togo" data-flag="🇹🇬">🇹🇬 +228</option>
+                                <option value="+223" data-country="Mali" data-flag="🇲🇱">🇲🇱 +223</option>
+                                <option value="+226" data-country="Burkina Faso" data-flag="🇧🇫">🇧🇫 +226</option>
+                                <option value="+221" data-country="Sénégal" data-flag="🇸🇳">🇸🇳 +221</option>
+                            </select>
+                            <input type="tel" id="login-account" inputmode="numeric" placeholder="0700258392"
+                                oninput="this.value = this.value.replace(/\D/g, '')"
+                                class="w-full px-3.5 py-3 bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="login-password" class="block text-sm font-medium text-slate-700 mb-1.5">Mot de passe</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="lock" class="w-4 h-4"></i>
+                            </span>
+                            <input type="password" id="login-password" placeholder="Votre mot de passe"
+                                class="w-full pl-10 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition-all">
+                            <button type="button" onclick="togglePasswordVisibility('login-password', this)"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-teal-700 transition-colors cursor-pointer" aria-label="Afficher le mot de passe">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-login"
+                        class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#0f766e] to-[#064e3b] hover:from-[#115e59] hover:to-[#043a2b] text-white font-semibold text-sm shadow-lg shadow-emerald-900/20 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                        <span>Se connecter</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+
+                    <p class="text-center text-sm text-slate-500 pt-2">
+                        Pas encore de compte ?
+                        <button type="button" onclick="switchTab('register')" class="font-semibold text-teal-700 hover:text-amber-600 transition-colors cursor-pointer">
+                            Créer un compte
+                        </button>
+                    </p>
+                </form>
+
+                <!-- INSCRIPTION -->
+                <form id="form-register" class="space-y-4 hidden form-animate" novalidate>
+                    <div class="text-center sm:text-left">
+                        <h2 class="text-2xl font-bold text-slate-900">Créer un compte</h2>
+                        <p class="text-sm text-slate-500 mt-1">Rejoignez MaTontine en quelques instants.</p>
+                    </div>
+
+                    <div id="register-alert" class="hidden rounded-xl p-3.5 text-sm font-medium border flex items-start gap-2.5"></div>
+
+                    <div>
+                        <label for="reg-fullname" class="block text-sm font-medium text-slate-700 mb-1">Nom et prénom</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="user" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="reg-fullname" placeholder="Ex: Kouassi Jean-Marc"
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition-all">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="reg-account" class="block text-sm font-medium text-slate-700 mb-1">Numéro de compte</label>
+                        <div class="flex rounded-xl border border-slate-200 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-600/20 focus-within:border-teal-600 transition-all overflow-hidden">
+                            <select id="reg-country" name="reg-country" aria-label="Pays et indicatif"
+                                class="bg-slate-100/90 border-r border-slate-200 px-2.5 sm:px-3 py-2.5 text-sm font-semibold text-slate-700 focus:outline-none cursor-pointer shrink-0">
+                                <option value="+225" data-country="Côte d'Ivoire" data-flag="🇨🇮" selected>🇨🇮 +225</option>
+                                <option value="+228" data-country="Togo" data-flag="🇹🇬">🇹🇬 +228</option>
+                                <option value="+223" data-country="Mali" data-flag="🇲🇱">🇲🇱 +223</option>
+                                <option value="+226" data-country="Burkina Faso" data-flag="🇧🇫">🇧🇫 +226</option>
+                                <option value="+221" data-country="Sénégal" data-flag="🇸🇳">🇸🇳 +221</option>
+                            </select>
+                            <input type="tel" id="reg-account" inputmode="numeric" placeholder="0700258392"
+                                oninput="this.value = this.value.replace(/\D/g, '')"
+                                class="w-full px-3.5 py-2.5 bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="reg-payout-phone" class="block text-sm font-medium text-slate-700 mb-1">Numéro de réception des fonds</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                                </span>
+                                <input type="tel" id="reg-payout-phone" placeholder="Ex: 0700258392"
+                                    class="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition-all">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="reg-emergency-phone" class="block text-sm font-medium text-slate-700 mb-1">Numéro principal d'urgence</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-amber-500">
+                                    <i data-lucide="phone-call" class="w-4 h-4"></i>
+                                </span>
+                                <input type="tel" id="reg-emergency-phone" placeholder="Joignable en urgence"
+                                    class="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition-all">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="reg-password" class="block text-sm font-medium text-slate-700 mb-1">Mot de passe</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="lock" class="w-4 h-4"></i>
+                            </span>
+                            <input type="password" id="reg-password" placeholder="Minimum 6 caractères"
+                                oninput="checkPasswordStrength(this.value); checkPasswordMatch();"
+                                class="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition-all">
+                            <button type="button" onclick="togglePasswordVisibility('reg-password', this)"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-teal-700 transition-colors cursor-pointer" aria-label="Afficher le mot de passe">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <div class="mt-2 flex items-center gap-2">
+                            <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden flex gap-1">
+                                <div id="str-bar-1" class="h-full w-1/4 bg-slate-200 transition-colors duration-300 rounded-full"></div>
+                                <div id="str-bar-2" class="h-full w-1/4 bg-slate-200 transition-colors duration-300 rounded-full"></div>
+                                <div id="str-bar-3" class="h-full w-1/4 bg-slate-200 transition-colors duration-300 rounded-full"></div>
+                                <div id="str-bar-4" class="h-full w-1/4 bg-slate-200 transition-colors duration-300 rounded-full"></div>
+                            </div>
+                            <span id="str-text" class="text-[11px] font-medium text-slate-400 w-16 text-right">Force</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="reg-password-confirm" class="block text-sm font-medium text-slate-700 mb-1">Répéter le mot de passe</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="shield" class="w-4 h-4"></i>
+                            </span>
+                            <input type="password" id="reg-password-confirm" placeholder="Confirmez votre mot de passe"
+                                oninput="checkPasswordMatch()"
+                                class="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition-all">
+                            <button type="button" onclick="togglePasswordVisibility('reg-password-confirm', this)"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-teal-700 transition-colors cursor-pointer" aria-label="Afficher la confirmation">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p id="match-error" class="text-xs text-rose-600 mt-1 hidden flex items-center gap-1">
+                            <i data-lucide="alert-circle" class="w-3 h-3"></i>
+                            Les mots de passe ne correspondent pas.
+                        </p>
+                    </div>
+
+                    <!-- Code de parrainage STRICTEMENT MASQUÉ (rempli automatiquement via ?ref=CODE) -->
+                    <input type="hidden" id="regReferral" name="referral_code" value="">
+
+                    <button type="submit" id="btn-register"
+                        class="w-full py-3.5 px-4 mt-2 rounded-xl bg-gradient-to-r from-[#0f766e] to-[#064e3b] hover:from-[#115e59] hover:to-[#043a2b] text-white font-semibold text-sm shadow-lg shadow-emerald-900/20 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                        <span>S'inscrire</span>
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400"></i>
+                    </button>
+
+                    <p class="text-center text-sm text-slate-500 pt-2">
+                        Déjà inscrit ?
+                        <button type="button" onclick="switchTab('login')" class="font-semibold text-teal-700 hover:text-amber-600 transition-colors cursor-pointer">
+                            Se connecter
+                        </button>
+                    </p>
+                </form>
+
+            </div>
+        </div>
+    </main>
+
+    <footer class="mt-6 text-center text-xs text-slate-400 relative z-10">
+        &copy; 2026 <span class="font-semibold text-slate-500">MaTontine</span>. Tous droits réservés.
+    </footer>
+
+    <!-- Modale Jumelage -->
+    <div id="jumelage-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-emerald-950/60 backdrop-blur-sm transition-opacity duration-300 opacity-0" role="dialog" aria-modal="true" aria-labelledby="jumelage-modal-title">
+        <div id="jumelage-modal-content" class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-lg overflow-hidden transform scale-95 transition-transform duration-300">
+            <div class="bg-gradient-to-r from-[#0f766e] to-[#064e3b] px-6 py-5 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-400/20 flex items-center justify-center text-amber-300 border border-amber-400/30">
+                        <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="jumelage-modal-title" class="text-lg font-bold leading-tight">Comment fonctionne le jumelage ?</h3>
+                        <p class="text-xs text-teal-100">Système P2P sur MaTontine</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeJumelageModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer" aria-label="Fermer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 max-h-[75vh] overflow-y-auto space-y-4">
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    Le <strong>jumelage</strong> est le principe qui met directement en relation les membres de la plateforme pour effectuer les transferts d'argent de personne à personne (système <strong>P2P</strong>).
+                </p>
+                <div class="space-y-3">
+                    <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                        <div>
+                            <h4 class="text-sm font-semibold text-slate-900">Mise en relation automatique</h4>
+                            <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">Lorsqu'un membre doit envoyer une contribution ou recevoir ses fonds, le système le jumelle automatiquement avec un autre membre éligible.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                        <div>
+                            <h4 class="text-sm font-semibold text-slate-900">Transfert direct et sécurisé</h4>
+                            <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">L'argent ne reste pas bloqué sur un compte centralisé. Le membre qui paie envoie la somme directement sur le <strong>numéro de réception des fonds</strong> du bénéficiaire.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                        <div>
+                            <h4 class="text-sm font-semibold text-slate-900">Vérification et validation</h4>
+                            <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">Une fois le transfert effectué, l'expéditeur envoie sa preuve de paiement. Le destinataire vérifie la réception puis valide le jumelage.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="w-6 h-6 rounded-full bg-amber-500 text-emerald-950 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
+                        <div>
+                            <h4 class="text-sm font-semibold text-slate-900">Respect des délais</h4>
+                            <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">Chaque jumelage dispose d'un délai précis (compte à rebours) pour garantir la rapidité des échanges entre tous les membres.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button type="button" onclick="closeJumelageModal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0f766e] to-[#064e3b] hover:from-[#115e59] hover:to-[#043a2b] text-white text-sm font-semibold shadow-md shadow-emerald-900/15 transition-all cursor-pointer">
+                    J'ai compris
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-1L0Oka24LwoneKwkf_Fb5nNzG8Nfers",
+            authDomain: "matontine-e146c.firebaseapp.com",
+            databaseURL: "https://matontine-e146c-default-rtdb.firebaseio.com",
+            projectId: "matontine-e146c",
+            storageBucket: "matontine-e146c.firebasestorage.app",
+            messagingSenderId: "94657493666",
+            appId: "1:94657493666:web:2784b87e008c31bb50b5fb"
+        };
+
+        const SESSION_KEY = 'matontine_session';
+        const AUTH_EMAIL_DOMAIN = 'matontine.app';
+        const REFERRAL_PREFIX = 'MT';
+        const REFERRAL_LENGTH = 6;
+        const REFERRAL_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        const REFERRAL_MAX_ATTEMPTS = 10;
+
+        let db = null;
+        let auth = null;
+
+        try {
+            if (typeof firebase !== 'undefined') {
+                if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                auth = firebase.auth();
+            }
+        } catch (err) {
+            console.error('[MaTontine] Erreur d\'initialisation Firebase :', err);
+        }
+
+        function safeCreateIcons() {
+            try { if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons(); } catch (e) {}
+        }
+
+        function setInlineAlert(elementId, message, type) {
+            const box = document.getElementById(elementId);
+            if (!box) return;
+            if (!message) {
+                box.className = 'hidden rounded-xl p-3.5 text-sm font-medium border flex items-start gap-2.5';
+                box.innerHTML = '';
+                return;
+            }
+            const isSuccess = type === 'success';
+            box.className = `rounded-xl p-3.5 text-sm font-medium border flex items-start gap-2.5 ${
+                isSuccess ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-700'
+            }`;
+            box.innerHTML = `<i data-lucide="${isSuccess ? 'check-circle-2' : 'alert-circle'}" class="w-4 h-4 shrink-0 mt-0.5"></i><span>${message}</span>`;
+            safeCreateIcons();
+        }
+
+        function showToast(message, type) {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const isSuccess = type === 'success';
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-start gap-3 p-4 rounded-2xl shadow-xl border text-sm font-medium transform transition-all duration-300 translate-y-[-10px] opacity-0 ${
+                isSuccess ? 'bg-emerald-950 text-white border-emerald-700' : 'bg-rose-600 text-white border-rose-500'
+            }`;
+            toast.innerHTML = `
+                <i data-lucide="${isSuccess ? 'check-circle-2' : 'alert-triangle'}" class="w-5 h-5 shrink-0 mt-0.5 ${isSuccess ? 'text-amber-400' : 'text-white'}"></i>
+                <span class="flex-1 leading-snug">${message}</span>`;
+            container.appendChild(toast);
+            safeCreateIcons();
+            requestAnimationFrame(() => toast.classList.remove('translate-y-[-10px]', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 4500);
+        }
+
+        function getSelectedCountryInfo(selectId) {
+            const select = document.getElementById(selectId);
+            const option = select.options[select.selectedIndex];
+            return {
+                dialCode: select.value,
+                country: option.getAttribute('data-country') || '',
+                flag: option.getAttribute('data-flag') || ''
+            };
+        }
+
+        function buildAccountKey(dialCode, rawAccount) {
+            return (dialCode.replace('+', '') + rawAccount).replace(/[.#$\[\]/]/g, '');
+        }
+
+        function buildAuthEmail(fullAccountNumber) {
+            const digits = String(fullAccountNumber || '').replace(/\D+/g, '');
+            return `${digits}@${AUTH_EMAIL_DOMAIN}`;
+        }
+
+        function getFriendlyAuthError(error) {
+            const code = (error && error.code) ? String(error.code) : '';
+            switch (code) {
+                case 'auth/invalid-credential':
+                case 'auth/wrong-password':
+                case 'auth/invalid-login-credentials':
+                    return 'Mot de passe incorrect. Veuillez réessayer.';
+                case 'auth/user-not-found':
+                    return 'Aucun compte trouvé avec cet indicatif et ce numéro.';
+                case 'auth/email-already-in-use':
+                    return 'Ce numéro de compte est déjà utilisé. Veuillez vous connecter.';
+                case 'auth/weak-password':
+                    return 'Le mot de passe est trop faible (6 caractères minimum).';
+                case 'auth/invalid-email':
+                    return 'Numéro de compte invalide.';
+                case 'auth/too-many-requests':
+                    return 'Trop de tentatives. Veuillez patienter quelques minutes.';
+                case 'auth/network-request-failed':
+                    return 'Erreur réseau. Vérifiez votre connexion Internet.';
+                case 'PERMISSION_DENIED':
+                    return 'Accès refusé par Firebase (PERMISSION_DENIED).';
+                default:
+                    return 'Une erreur est survenue avec Firebase. Veuillez réessayer.';
+            }
+        }
+
+        // ============================================================
+        // CODES DE PARRAINAGE UNIQUES
+        // ============================================================
+        function generateReferralCode() {
+            const bytes = new Uint8Array(REFERRAL_LENGTH);
+            if (window.crypto && window.crypto.getRandomValues) {
+                window.crypto.getRandomValues(bytes);
+            } else {
+                for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+            }
+            let body = '';
+            for (const b of bytes) body += REFERRAL_ALPHABET[b % REFERRAL_ALPHABET.length];
+            return REFERRAL_PREFIX + body;
+        }
+
+        async function reserveReferralCode(uid, accountKey) {
+            for (let attempt = 0; attempt < REFERRAL_MAX_ATTEMPTS; attempt++) {
+                const code = generateReferralCode();
+                const result = await db.ref('referral_codes/' + code).transaction(current => {
+                    if (current === null) {
+                        return { uid: uid, accountKey: accountKey, createdAt: new Date().toISOString() };
+                    }
+                    return undefined;
+                });
+                if (result.committed) return code;
+            }
+            throw new Error('REFERRAL_CODE_EXHAUSTED');
+        }
+
+        async function findReferralOwner(code) {
+            if (!code) return null;
+            const snap = await db.ref('referral_codes/' + code).once('value');
+            return snap.exists() ? snap.val() : null;
+        }
+
+        async function ensureReferralCode(userRef, userData, uid, accountKey) {
+            const currentCode = String(userData.referralCode || '').trim().toUpperCase();
+            if (currentCode) {
+                const owner = await findReferralOwner(currentCode);
+                if (owner && owner.uid === uid) return currentCode;
+            }
+            const updates = {};
+            if (userData.referredBy === undefined) updates.referredBy = currentCode || '';
+            const newCode = await reserveReferralCode(uid, accountKey);
+            updates.referralCode = newCode;
+            await userRef.update(updates);
+            return newCode;
+        }
+
+        // ============================================================
+        // INTERFACE
+        // ============================================================
+        function switchTab(tab) {
+            const formLogin = document.getElementById('form-login');
+            const formRegister = document.getElementById('form-register');
+            const tabLogin = document.getElementById('tab-login');
+            const tabRegister = document.getElementById('tab-register');
+            const heroTitle = document.getElementById('hero-title');
+            const heroDesc = document.getElementById('hero-desc');
+
+            setInlineAlert('login-alert', '', 'error');
+            setInlineAlert('register-alert', '', 'error');
+
+            if (tab === 'register') {
+                formLogin.classList.add('hidden');
+                formRegister.classList.remove('hidden');
+                tabRegister.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-300 bg-white text-teal-800 shadow-sm flex items-center justify-center gap-2 cursor-pointer';
+                tabLogin.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-300 text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2 cursor-pointer';
+                heroTitle.textContent = 'Rejoignez la communauté MaTontine.';
+                heroDesc.textContent = 'Créez votre compte en moins d\'une minute pour participer aux tontines P2P en toute sécurité.';
+            } else {
+                formRegister.classList.add('hidden');
+                formLogin.classList.remove('hidden');
+                tabLogin.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-300 bg-white text-teal-800 shadow-sm flex items-center justify-center gap-2 cursor-pointer';
+                tabRegister.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-300 text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2 cursor-pointer';
+                heroTitle.textContent = 'Épargnez ensemble, réalisez vos projets.';
+                heroDesc.textContent = 'Gérez vos cotisations en toute transparence, recevez vos fonds en sécurité et suivez votre épargne collective à tout moment.';
+            }
+            safeCreateIcons();
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            btn.innerHTML = `<i data-lucide="${isPassword ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+            safeCreateIcons();
+        }
+
+        function checkPasswordStrength(password) {
+            const bars = [
+                document.getElementById('str-bar-1'),
+                document.getElementById('str-bar-2'),
+                document.getElementById('str-bar-3'),
+                document.getElementById('str-bar-4')
+            ];
+            const text = document.getElementById('str-text');
+            let score = 0;
+            if (password.length >= 6) score++;
+            if (password.length >= 8) score++;
+            if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
+            if (/[0-9]/.test(password) || /[^A-Za-z0-9]/.test(password)) score++;
+
+            const colors = ['bg-slate-200', 'bg-rose-500', 'bg-amber-500', 'bg-teal-500', 'bg-emerald-600'];
+            const labels = ['Force', 'Faible', 'Moyen', 'Bon', 'Fort'];
+            const labelColors = ['text-slate-400', 'text-rose-500', 'text-amber-600', 'text-teal-600', 'text-emerald-700'];
+
+            bars.forEach((bar, i) => {
+                if (!bar) return;
+                bar.className = 'h-full w-1/4 transition-colors duration-300 rounded-full ' + (i < score ? colors[score] : 'bg-slate-200');
+            });
+            if (text) {
+                const idx = password.length === 0 ? 0 : score;
+                text.textContent = labels[idx];
+                text.className = 'text-[11px] font-medium w-16 text-right ' + labelColors[idx];
+            }
+        }
+
+        function checkPasswordMatch() {
+            const p = document.getElementById('reg-password').value;
+            const c = document.getElementById('reg-password-confirm').value;
+            document.getElementById('match-error').classList.toggle('hidden', !(c.length > 0 && p !== c));
+        }
+
+        function captureReferralCodeFromUrl() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const ref = params.get('ref');
+                if (ref) {
+                    document.getElementById('regReferral').value = ref.trim().toUpperCase();
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        function openJumelageModal() {
+            const modal = document.getElementById('jumelage-modal');
+            const content = document.getElementById('jumelage-modal-content');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+            });
+            safeCreateIcons();
+        }
+
+        function closeJumelageModal() {
+            const modal = document.getElementById('jumelage-modal');
+            const content = document.getElementById('jumelage-modal-content');
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); modal.classList.remove('flex'); }, 300);
+        }
+
+        document.getElementById('jumelage-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeJumelageModal();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeJumelageModal();
+        });
+
+        function redirectToHome() { window.location.href = 'accueil.html'; }
+
+        // ============================================================
+        // INSCRIPTION (RELIÉE À parrainage.html)
+        // ============================================================
+        document.getElementById('form-register').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            setInlineAlert('register-alert', '', 'error');
+
+            const fullName = document.getElementById('reg-fullname').value.trim();
+            const countryInfo = getSelectedCountryInfo('reg-country');
+            const rawAccount = document.getElementById('reg-account').value.replace(/\D/g, '');
+            const payoutNumber = document.getElementById('reg-payout-phone').value.trim();
+            const emergencyNumber = document.getElementById('reg-emergency-phone').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const confirmPassword = document.getElementById('reg-password-confirm').value;
+            const referredBy = document.getElementById('regReferral').value.trim().toUpperCase();
+
+            if (!fullName || !rawAccount || !payoutNumber || !emergencyNumber || !password || !confirmPassword) {
+                const msg = 'Veuillez remplir tous les champs obligatoires.';
+                setInlineAlert('register-alert', msg, 'error');
+                return showToast(msg, 'error');
+            }
+            if (password.length < 6) {
+                const msg = 'Le mot de passe doit contenir au moins 6 caractères.';
+                setInlineAlert('register-alert', msg, 'error');
+                return showToast(msg, 'error');
+            }
+            if (password !== confirmPassword) {
+                const msg = 'Les mots de passe ne correspondent pas.';
+                setInlineAlert('register-alert', msg, 'error');
+                document.getElementById('match-error').classList.remove('hidden');
+                return showToast(msg, 'error');
+            }
+            if (!db || !auth) {
+                const msg = 'Connexion à Firebase impossible. Vérifiez votre accès Internet.';
+                setInlineAlert('register-alert', msg, 'error');
+                return showToast(msg, 'error');
+            }
+
+            const accountKey = buildAccountKey(countryInfo.dialCode, rawAccount);
+            const fullAccountNumber = countryInfo.dialCode + rawAccount;
+            const authEmail = buildAuthEmail(fullAccountNumber);
+
+            const btn = document.getElementById('btn-register');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Création en cours...</span>';
+            safeCreateIcons();
+
+            try {
+                const userRef = db.ref('users/' + accountKey);
+                if ((await userRef.once('value')).exists()) {
+                    const msg = 'Ce numéro de compte est déjà utilisé pour ce pays. Veuillez vous connecter.';
+                    setInlineAlert('register-alert', msg, 'error');
+                    return showToast(msg, 'error');
+                }
+
+                // Vérifier le code du parrain et récupérer ses infos (UID + téléphone)
+                let referrerUid = '';
+                let referrerPhone = '';
+                let referrerKey = '';
+                if (referredBy) {
+                    const referrer = await findReferralOwner(referredBy);
+                    if (!referrer) {
+                        const msg = 'Code de parrainage invalide.';
+                        setInlineAlert('register-alert', msg, 'error');
+                        return showToast(msg, 'error');
+                    }
+                    referrerUid = referrer.uid || '';
+                    referrerKey = referrer.accountKey || '';
+                    if (referrerKey) {
+                        try {
+                            const refUserSnap = await db.ref('users/' + referrerKey + '/fullAccountNumber').once('value');
+                            referrerPhone = refUserSnap.val() || '';
+                        } catch (e) {}
+                    }
+                }
+
+                // Créer le compte Firebase Auth
+                let cred;
+                try {
+                    cred = await auth.createUserWithEmailAndPassword(authEmail, password);
+                } catch (authErr) {
+                    const friendly = getFriendlyAuthError(authErr);
+                    setInlineAlert('register-alert', friendly, 'error');
+                    return showToast(friendly, 'error');
+                }
+
+                const uid = cred.user.uid;
+                let referralCode;
+                try {
+                    referralCode = await reserveReferralCode(uid, accountKey);
+                } catch (refErr) {
+                    try { await cred.user.delete(); } catch (e) {}
+                    throw refErr;
+                }
+
+                // Profil complet avec tous les champs de parrainage reliés
+                const newUser = {
+                    uid: uid,
+                    authEmail: authEmail,
+                    fullName: fullName,
+                    country: countryInfo.country,
+                    dialCode: countryInfo.dialCode,
+                    flag: countryInfo.flag,
+                    accountNumber: rawAccount,
+                    fullAccountNumber: fullAccountNumber,
+                    payoutNumber: payoutNumber,
+                    emergencyNumber: emergencyNumber,
+                    referralCode: referralCode,
+                    referredBy: referredBy || '',
+                    referredByCode: referredBy || '',
+                    referredByUid: referrerUid,
+                    referredByKey: referrerKey,
+                    referredByPhone: referrerPhone,
+                    createdAt: new Date().toISOString()
+                };
+
+                try {
+                    await userRef.set(newUser);
+                } catch (dbErr) {
+                    try { await db.ref('referral_codes/' + referralCode).remove(); } catch (e) {}
+                    try { await cred.user.delete(); } catch (e) {}
+                    throw dbErr;
+                }
+
+                localStorage.setItem(SESSION_KEY, JSON.stringify({
+                    uid: uid,
+                    accountKey: accountKey,
+                    fullName: newUser.fullName,
+                    country: newUser.country,
+                    dialCode: newUser.dialCode,
+                    flag: newUser.flag,
+                    accountNumber: newUser.accountNumber,
+                    fullAccountNumber: newUser.fullAccountNumber,
+                    payoutNumber: newUser.payoutNumber,
+                    emergencyNumber: newUser.emergencyNumber,
+                    referralCode: newUser.referralCode,
+                    referredBy: newUser.referredBy,
+                    referredByCode: newUser.referredByCode,
+                    referredByUid: newUser.referredByUid,
+                    createdAt: newUser.createdAt
+                }));
+
+                showToast('Félicitations ' + fullName + ' ! Votre compte MaTontine a été créé.', 'success');
+                setInlineAlert('register-alert', 'Compte créé avec succès ! Redirection vers accueil.html...', 'success');
+                this.reset();
+                checkPasswordStrength('');
+                setTimeout(redirectToHome, 500);
+            } catch (error) {
+                console.error('[MaTontine] Erreur inscription :', error);
+                const friendly = getFriendlyAuthError(error);
+                setInlineAlert('register-alert', friendly, 'error');
+                showToast(friendly, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                safeCreateIcons();
+            }
+        });
+
+        // ============================================================
+        // CONNEXION
+        // ============================================================
+        document.getElementById('form-login').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            setInlineAlert('login-alert', '', 'error');
+
+            const countryInfo = getSelectedCountryInfo('login-country');
+            const rawAccount = document.getElementById('login-account').value.replace(/\D/g, '');
+            const password = document.getElementById('login-password').value;
+
+            if (!rawAccount || !password) {
+                const msg = 'Veuillez renseigner votre numéro de compte et votre mot de passe.';
+                setInlineAlert('login-alert', msg, 'error');
+                return showToast(msg, 'error');
+            }
+
+            const accountKey = buildAccountKey(countryInfo.dialCode, rawAccount);
+            const fullAccountNumber = countryInfo.dialCode + rawAccount;
+            const authEmail = buildAuthEmail(fullAccountNumber);
+
+            const btn = document.getElementById('btn-login');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Connexion en cours...</span>';
+            safeCreateIcons();
+
+            try {
+                const userRef = db.ref('users/' + accountKey);
+                const snapshot = await userRef.once('value');
+                if (!snapshot.exists()) {
+                    const msg = 'Aucun compte trouvé avec cet indicatif et ce numéro.';
+                    setInlineAlert('login-alert', msg, 'error');
+                    return showToast(msg, 'error');
+                }
+
+                const userData = snapshot.val();
+                let cred;
+                try {
+                    cred = await auth.signInWithEmailAndPassword(authEmail, password);
+                } catch (signInErr) {
+                    const friendly = getFriendlyAuthError(signInErr);
+                    setInlineAlert('login-alert', friendly, 'error');
+                    return showToast(friendly, 'error');
+                }
+
+                const uid = cred.user.uid;
+                if (userData.uid !== uid) {
+                    try { await userRef.update({ uid: uid, authEmail: authEmail }); } catch (e) {}
+                }
+
+                let referralCode = userData.referralCode || '';
+                let referredBy = userData.referredBy || '';
+                try {
+                    referralCode = await ensureReferralCode(userRef, { ...userData, uid }, uid, accountKey);
+                    const fresh = await userRef.once('value');
+                    referredBy = (fresh.val() && fresh.val().referredBy) || '';
+                } catch (e) {}
+
+                localStorage.setItem(SESSION_KEY, JSON.stringify({
+                    uid: uid,
+                    accountKey: accountKey,
+                    fullName: userData.fullName,
+                    country: userData.country || countryInfo.country,
+                    dialCode: userData.dialCode || countryInfo.dialCode,
+                    flag: userData.flag || countryInfo.flag,
+                    accountNumber: userData.accountNumber || rawAccount,
+                    fullAccountNumber: userData.fullAccountNumber || fullAccountNumber,
+                    payoutNumber: userData.payoutNumber || '',
+                    emergencyNumber: userData.emergencyNumber || '',
+                    referralCode: referralCode,
+                    referredBy: referredBy,
+                    createdAt: userData.createdAt || ''
+                }));
+
+                showToast('Connexion réussie ! Bienvenue ' + userData.fullName + '.', 'success');
+                setInlineAlert('login-alert', 'Connexion réussie ! Redirection vers accueil.html...', 'success');
+                setTimeout(redirectToHome, 500);
+            } catch (error) {
+                console.error('[MaTontine] Erreur connexion :', error);
+                const friendly = getFriendlyAuthError(error);
+                setInlineAlert('login-alert', friendly, 'error');
+                showToast(friendly, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                safeCreateIcons();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            safeCreateIcons();
+            const hasRef = captureReferralCodeFromUrl();
+            if (window.location.hash.toLowerCase() === '#inscription' || hasRef) {
+                switchTab('register');
+            }
+        });
+    </script>
+</body>
+</html>

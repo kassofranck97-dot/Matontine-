@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaTontine - Administration</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Police moderne Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Firebase Compat SDK v10.14.1 (balises classiques sans type="module", compatible file:///) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+
+        .bg-decor {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.09) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.11) 0px, transparent 50%);
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-animate {
+            animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .progress-shimmer {
+            background-size: 200% 100%;
+            animation: shimmer 3s linear infinite;
+        }
+
+        .tab-btn {
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #0f766e 0%, #064e3b 100%);
+            color: #fcd34d;
+            border-color: rgba(245, 158, 11, 0.45);
+            box-shadow: 0 8px 20px -6px rgba(6, 78, 59, 0.4);
+        }
+
+        .amount-btn.selected {
+            background: linear-gradient(135deg, #0f766e 0%, #064e3b 100%);
+            color: #ffffff;
+            border-color: #f59e0b;
+            box-shadow: 0 6px 16px -4px rgba(6, 78, 59, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .cycle-btn.selected {
+            border-color: #0f766e;
+            background: linear-gradient(135deg, rgba(15, 118, 110, 0.08) 0%, rgba(245, 158, 11, 0.11) 100%);
+            box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.22);
+        }
+    </style>
+</head>
+<body class="bg-decor font-sans text-slate-800 antialiased min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <!-- Formes décoratives d'arrière-plan -->
+    <div class="fixed -top-24 -left-24 w-96 h-96 bg-teal-600/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed -bottom-24 -right-24 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Conteneur de notifications Toast -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-2 sm:px-0"></div>
+
+    <!-- ============================================================
+         MODALE DE CONFIRMATION PERSONNALISÉE (SANS confirm() / alert())
+    ============================================================ -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-emerald-950/60 backdrop-blur-sm opacity-0 transition-opacity duration-200" role="dialog" aria-modal="true">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-md p-6 space-y-4">
+            <h3 id="confirm-modal-title" class="text-lg font-bold text-slate-900">Confirmation</h3>
+            <p id="confirm-modal-message" class="text-sm text-slate-600 leading-relaxed">Êtes-vous sûr de vouloir effectuer cette action ?</p>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button type="button" onclick="closeConfirmModal(false)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer">
+                    Annuler
+                </button>
+                <button type="button" id="confirm-modal-ok" onclick="closeConfirmModal(true)" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0f766e] to-[#064e3b] hover:from-[#115e59] hover:to-[#043a2b] text-white text-xs font-bold shadow-md transition-colors cursor-pointer">
+                    Confirmer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         1. BARRE DE NAVIGATION SUPÉRIEURE (GLASSMORPHISM)
+    ============================================================ -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-emerald-950/10 shadow-sm shadow-emerald-950/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="h-16 sm:h-[70px] flex items-center justify-between gap-3">
+                <!-- Logo MaTontine + Badge Admin -->
+                <div class="flex items-center gap-3 shrink-0">
+                    <a href="accueil.html" class="inline-flex items-center gap-2.5 group">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#0f766e] to-[#022c22] flex items-center justify-center shadow-md shadow-emerald-900/25 group-hover:scale-105 transition-transform">
+                            <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <path d="M12 7v10"></path>
+                                <path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"></path>
+                            </svg>
+                        </div>
+                        <div class="leading-none">
+                            <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Ma<span class="text-amber-500">Tontine</span></span>
+                            <span class="hidden sm:block text-[10px] uppercase tracking-widest text-teal-700 font-semibold mt-0.5">Administration</span>
+                        </div>
+                    </a>
+                    <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-[#064e3b] to-[#022c22] text-amber-300 border border-amber-400/50 text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span>Admin</span>
+                    </span>
+                </div>
+
+                <!-- Navigation Desktop -->
+                <nav class="hidden lg:flex items-center gap-1 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/70" aria-label="Navigation principale">
+                    <a href="accueil.html" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-teal-800 hover:bg-white hover:shadow-sm transition-all">Accueil</a>
+                    <a href="contribution.html" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-teal-800 hover:bg-white hover:shadow-sm transition-all">Contribution</a>
+                    <a href="admin.html" aria-current="page" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#0f766e] to-[#064e3b] text-amber-300 shadow-md shadow-emerald-900/20 border border-amber-400/40">Admin</a>
+                    <a href="compte.html" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-teal-800 hover:bg-white hover:shadow-sm transition-all">Compte</a>
+                </nav>
+
+                <!-- Actions droite -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="db-status-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        <span>Connexion...</span>
+                    </span>
+
+                    <button type="button" onclick="refreshAllData()" title="Actualiser depuis Firebase"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition-all cursor-pointer active:scale-95">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                            <path d="M3 3v5h5"></path>
+                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                            <path d="M16 16h5v5"></path>
+                        </svg>
+                        <span class="hidden md:inline">Actualiser</span>
+                    </button>
+
+                    <!-- Menu Hamburger Mobile -->
+                    <button type="button" id="mobile-menu-btn" onclick="toggleMobileMenu()"
+                            aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu"
+                            class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 border border-slate-200 cursor-pointer active:scale-95">
+                        <svg id="icon-menu-open" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                        <svg id="icon-menu-close" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu Mobile -->
+        <div id="mobile-menu" class="lg:hidden hidden border-t border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-lg">
+            <nav class="px-4 py-3 space-y-1.5" aria-label="Navigation mobile">
+                <a href="accueil.html" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-800">Accueil</a>
+                <a href="contribution.html" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-800">Contribution</a>
+                <a href="admin.html" aria-current="page" class="block px-4 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-[#0f766e] to-[#064e3b] text-amber-300 border border-amber-400/40">Admin</a>
+                <a href="compte.html" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-800">Compte</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ============================================================
+         CONTENU PRINCIPAL
+    ============================================================ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 card-animate">
+
+        <!-- 2. Cartes KPI + Bouton Nettoyer la base (0 F) -->
+        <section class="space-y-3">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                <div class="bg-white/95 rounded-2xl p-4 border border-slate-100 shadow-sm">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Contributions actives</p>
+                    <p id="kpi-contribs" class="text-2xl sm:text-3xl font-extrabold text-teal-800 mt-1">0</p>
+                </div>
+                <div class="bg-white/95 rounded-2xl p-4 border border-slate-100 shadow-sm">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Jumelages en cours</p>
+                    <p id="kpi-pairings" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
+                </div>
+                <div class="bg-white/95 rounded-2xl p-4 border border-slate-100 shadow-sm">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Récepteurs en attente</p>
+                    <p id="kpi-receivers" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">0</p>
+                </div>
+                <div class="bg-white/95 rounded-2xl p-4 border border-slate-100 shadow-sm">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cycles terminés</p>
+                    <p id="kpi-completed" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="col-span-2 md:col-span-1 bg-white/95 rounded-2xl p-4 border border-rose-100 shadow-sm">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-rose-500">Comptes suspendus</p>
+                    <p id="kpi-suspended" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1">0</p>
+                </div>
+            </div>
+
+            <!-- Bandeau conditionnel de nettoyage 0 F -->
+            <div id="clean-zero-banner" class="hidden rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-rose-800">
+                    <span>🧹</span>
+                    <span id="clean-zero-text">Des entrées invalides ou à 0 F ont été détectées dans Firebase.</span>
+                </div>
+                <button type="button" onclick="cleanZeroEntries()"
+                        class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-900/20 cursor-pointer active:scale-95">
+                    Nettoyer la base (0 F)
+                </button>
+            </div>
+        </section>
+
+        <!-- Barre des 4 onglets -->
+        <section class="flex flex-wrap items-center gap-2 bg-white/85 backdrop-blur-sm p-2 rounded-2xl border border-slate-200/70 shadow-sm">
+            <button type="button" data-tab="create" onclick="switchTab('create')" class="tab-btn active flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold border border-transparent text-slate-600 hover:bg-slate-100 cursor-pointer">
+                1. Créer une contribution (Admin)
+            </button>
+            <button type="button" data-tab="contributions" onclick="switchTab('contributions')" class="tab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold border border-transparent text-slate-600 hover:bg-slate-100 cursor-pointer">
+                2. Contributions &amp; Progression
+            </button>
+            <button type="button" data-tab="pairings" onclick="switchTab('pairings')" class="tab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold border border-transparent text-slate-600 hover:bg-slate-100 cursor-pointer">
+                3. Jumelages &amp; Validation
+            </button>
+            <button type="button" data-tab="receivers" onclick="switchTab('receivers')" class="tab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold border border-transparent text-slate-600 hover:bg-slate-100 cursor-pointer">
+                4. Récepteurs &amp; Suspensions
+            </button>
+        </section>
+
+        <!-- ============================================================
+             3. ONGLET 1 : CRÉER UNE CONTRIBUTION (ADMIN)
+        ============================================================ -->
+        <section id="tab-create" class="space-y-6">
+            <form id="admin-contrib-form" onsubmit="handleCreateContribution(event)" class="bg-white/95 rounded-3xl p-5 sm:p-8 border border-slate-100 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 class="text-xl font-bold text-slate-900">Créer une contribution au nom d'un membre</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                        Choisissez un utilisateur existant dans la base pour pré-remplir ses coordonnées, ou saisissez un nouveau membre manuellement.
+                    </p>
+                </div>
+
+                <!-- Sélecteur déroulant d'utilisateur existant -->
+                <div class="p-4 rounded-2xl bg-gradient-to-r from-teal-50/90 to-amber-50/70 border border-teal-200/80 space-y-2">
+                    <label for="f-existing-user" class="block text-xs font-extrabold uppercase tracking-wider text-teal-800">
+                        Sélectionner un utilisateur existant (pré-remplissage automatique)
+                    </label>
+                    <select id="f-existing-user" onchange="applyExistingUserSelection()"
+                            class="w-full px-3.5 py-3 rounded-xl border border-teal-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600">
+                        <option value="">-- Nouveau membre (saisie manuelle) --</option>
+                    </select>
+                    <p id="existing-users-hint" class="text-[11px] text-teal-700/80">Liste chargée automatiquement depuis /contributions et /receivers.</p>
+                </div>
+
+                <!-- Informations du membre -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label for="f-country" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Pays</label>
+                        <select id="f-country" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600">
+                            <option value="CI" data-flag="🇨🇮" data-dial="+225" data-name="Côte d'Ivoire">🇨🇮 Côte d'Ivoire (+225)</option>
+                            <option value="TG" data-flag="🇹🇬" data-dial="+228" data-name="Togo">🇹🇬 Togo (+228)</option>
+                            <option value="ML" data-flag="🇲🇱" data-dial="+223" data-name="Mali">🇲🇱 Mali (+223)</option>
+                            <option value="BF" data-flag="🇧🇫" data-dial="+226" data-name="Burkina Faso">🇧🇫 Burkina Faso (+226)</option>
+                            <option value="SN" data-flag="🇸🇳" data-dial="+221" data-name="Sénégal">🇸🇳 Sénégal (+221)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="f-fullname" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Nom complet</label>
+                        <input id="f-fullname" type="text" required placeholder="Ex: Koffi Kouassi"
+                               class="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600">
+                    </div>
+
+                    <div>
+                        <label for="f-account" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Numéro de téléphone / compte</label>
+                        <input id="f-account" type="tel" required placeholder="Ex: 0700258392"
+                               class="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600">
+                    </div>
+
+                    <div>
+                        <label for="f-payout" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Numéro de réception des fonds</label>
+                        <input id="f-payout" type="tel" required placeholder="Ex: 0700258392"
+                               class="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600">
+                    </div>
+
+                    <div>
+                        <label for="f-emergency" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Contact d'urgence</label>
+                        <input id="f-emergency" type="tel" required placeholder="Ex: 0700258392"
+                               class="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600">
+                    </div>
+
+                    <div>
+                        <label for="f-date" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Date &amp; heure personnalisée</label>
+                        <input id="f-date" type="datetime-local" required
+                               class="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600">
+                    </div>
+                </div>
+
+                <!-- Cycle -->
+                <div class="space-y-2.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Choisissez le cycle</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button type="button" id="admin-cycle-15" onclick="selectAdminCycle(15, 50)"
+                                class="cycle-btn selected text-left p-4 rounded-2xl border-2 border-slate-200 bg-slate-50/70 cursor-pointer flex items-center justify-between">
+                            <div>
+                                <p class="text-base font-extrabold text-slate-900">15 jours (50%)</p>
+                                <p class="text-xs text-slate-500">Rendement rapide à +50%</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-xl bg-teal-700 text-amber-300 text-sm font-extrabold">50%</span>
+                        </button>
+                        <button type="button" id="admin-cycle-25" onclick="selectAdminCycle(25, 100)"
+                                class="cycle-btn text-left p-4 rounded-2xl border-2 border-slate-200 bg-slate-50/70 cursor-pointer flex items-center justify-between">
+                            <div>
+                                <p class="text-base font-extrabold text-slate-900">25 jours (100%)</p>
+                                <p class="text-xs text-slate-500">Rendement maximisé à +100%</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-xl bg-amber-400 text-emerald-950 text-sm font-extrabold">100%</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Montant -->
+                <div class="space-y-2.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Montant de la contribution</label>
+                    <div id="admin-amounts-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-2.5"></div>
+                </div>
+
+                <!-- Statut initial -->
+                <div>
+                    <label for="f-status" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Statut initial de la contribution</label>
+                    <select id="f-status" class="w-full md:w-2/3 px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600">
+                        <option value="en_cours">En cours de progression (démarre immédiatement la barre de progression)</option>
+                        <option value="en_attente">En attente de jumelage</option>
+                        <option value="termine">Cycle terminé / prêt à recevoir (ajoute en file de réception)</option>
+                    </select>
+                </div>
+
+                <!-- Récapitulatif en direct + Enregistrer -->
+                <div class="rounded-2xl bg-gradient-to-br from-[#022c22] via-[#064e3b] to-[#0f766e] p-5 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-lg shadow-emerald-950/20">
+                    <div class="grid grid-cols-3 gap-4 text-center sm:text-left">
+                        <div>
+                            <p class="text-[11px] uppercase tracking-wider text-teal-100/80">Montant</p>
+                            <p id="admin-sum-amount" class="text-lg font-extrabold">10 000 F</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] uppercase tracking-wider text-teal-100/80">Gain estimé</p>
+                            <p id="admin-sum-gain" class="text-lg font-extrabold text-amber-300">+5 000 F</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] uppercase tracking-wider text-amber-200">Total à recevoir</p>
+                            <p id="admin-sum-total" class="text-lg font-extrabold text-amber-300">15 000 F</p>
+                        </div>
+                    </div>
+                    <button type="submit"
+                            class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-emerald-950 font-extrabold text-sm shadow-lg shadow-amber-900/30 active:scale-[0.98] transition-all cursor-pointer">
+                        Enregistrer la contribution
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ============================================================
+             4. ONGLET 2 : CONTRIBUTIONS & PROGRESSION
+        ============================================================ -->
+        <section id="tab-contributions" class="hidden space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white/95 p-4 rounded-2xl border border-slate-100 shadow-sm">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-filter="all" onclick="setContribFilter('all')" class="contrib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-700 text-white cursor-pointer">Toutes</button>
+                    <button type="button" data-filter="en_attente" onclick="setContribFilter('en_attente')" class="contrib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 cursor-pointer">En attente</button>
+                    <button type="button" data-filter="en_cours" onclick="setContribFilter('en_cours')" class="contrib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 cursor-pointer">En cours</button>
+                    <button type="button" data-filter="termine" onclick="setContribFilter('termine')" class="contrib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 cursor-pointer">Terminées</button>
+                </div>
+                <input id="contrib-search" type="search" oninput="renderContributionsTab()" placeholder="Rechercher par nom ou téléphone..."
+                       class="w-full md:w-72 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teal-600">
+            </div>
+
+            <div id="admin-contribs-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+            <div id="admin-contribs-empty" class="hidden bg-white rounded-3xl p-8 text-center border border-slate-100 shadow-sm">
+                <p class="text-sm font-bold text-slate-700">Aucune contribution trouvée.</p>
+                <p class="text-xs text-slate-500 mt-1">Créez une contribution depuis l'onglet 1 ou ajustez vos filtres.</p>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             5. ONGLET 3 : JUMELAGES & VALIDATION
+        ============================================================ -->
+        <section id="tab-pairings" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900">Jumelages P2P &amp; Validation de réception</h2>
+                <span class="text-xs text-slate-500">Délai de paiement : 24h avant annulation.</span>
+            </div>
+            <div id="admin-pairings-list" class="space-y-4"></div>
+            <div id="admin-pairings-empty" class="hidden bg-white rounded-3xl p-8 text-center border border-slate-100 shadow-sm">
+                <p class="text-sm font-bold text-slate-700">Aucun jumelage actif pour le moment.</p>
+                <p class="text-xs text-slate-500 mt-1">Les jumelages P2P valides (montant &gt; 0 F) apparaîtront ici en temps réel.</p>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             6. ONGLET 4 : RÉCEPTEURS & SUSPENSIONS
+        ============================================================ -->
+        <section id="tab-receivers" class="hidden space-y-8">
+            <div class="space-y-3">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900">Récepteurs en attente de paiement</h2>
+                <div id="admin-receivers-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                <div id="admin-receivers-empty" class="hidden bg-white rounded-3xl p-7 text-center border border-slate-100 shadow-sm">
+                    <p class="text-sm font-bold text-slate-700">Aucun récepteur en attente.</p>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900">Comptes suspendus (2 jours)</h2>
+                <div id="admin-suspended-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                <div id="admin-suspended-empty" class="hidden bg-white rounded-3xl p-7 text-center border border-slate-100 shadow-sm">
+                    <p class="text-sm font-bold text-slate-700">Aucun compte suspendu actuellement.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="py-6 text-center text-xs text-slate-400">
+        &copy; 2026 <span class="font-semibold text-slate-500">MaTontine</span> — Console Administration.
+    </footer>
+
+    <script>
+        // ============================================================
+        // 1. INITIALISATION FIREBASE REALTIME DATABASE (COMPAT SDK)
+        // ============================================================
+        const firebaseConfig = {
+            databaseURL: "https://matontine-beefb-default-rtdb.firebaseio.com"
+        };
+
+        let db = null;
+        try {
+            if (typeof firebase !== 'undefined') {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                db = firebase.database();
+            }
+        } catch (err) {
+            console.error('[MaTontine Admin] Erreur Firebase :', err);
+        }
+
+        const DAY_MS = 24 * 60 * 60 * 1000;
+        const AMOUNTS = [
+            10000, 20000, 30000, 50000, 100000,
+            150000, 200000, 250000, 300000, 350000,
+            400000, 450000, 500000, 550000
+        ];
+
+        let state = {
+            contributions: {},
+            pairings: {},
+            receivers: {},
+            suspendedUsers: {}
+        };
+
+        let knownUsersMap = {}; // Index des utilisateurs uniques trouvés dans /contributions et /receivers
+        let adminCycle = 15;
+        let adminRate = 50;
+        let adminAmount = 10000;
+        let currentContribFilter = 'all';
+        let confirmCallback = null;
+
+        // ============================================================
+        // 2. UTILITAIRES
+        // ============================================================
+        function formatFCFA(num) {
+            const val = Math.round(Number(num) || 0);
+            return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' F';
+        }
+
+        function formatDuration(ms) {
+            const totalSec = Math.max(0, Math.floor(ms / 1000));
+            const h = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+        }
+
+        function formatDateFR(iso) {
+            try {
+                const d = iso ? new Date(iso) : new Date();
+                if (isNaN(d.getTime())) return '—';
+                return d.toLocaleDateString('fr-FR', {
+                    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+            } catch (e) {
+                return '—';
+            }
+        }
+
+        function sanitizeKey(str) {
+            return String(str || '').replace(/[.#$\[\]/]/g, '_').trim();
+        }
+
+        function showToast(message, type) {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const isError = type === 'error';
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3.5 rounded-2xl shadow-xl border text-xs sm:text-sm font-semibold transition-all duration-300 opacity-0 translate-y-[-8px] ${
+                isError ? 'bg-rose-600 text-white border-rose-500' : 'bg-emerald-950 text-white border-emerald-700'
+            }`;
+            toast.innerHTML = `<span class="mt-0.5">${isError ? '⚠️' : '✅'}</span><span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-[-8px]'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-8px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 4200);
+        }
+
+        function askConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-modal-title').textContent = title;
+            document.getElementById('confirm-modal-message').textContent = message;
+            confirmCallback = onConfirm;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            requestAnimationFrame(() => modal.classList.remove('opacity-0'));
+        }
+
+        function closeConfirmModal(confirmed) {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                if (confirmed && typeof confirmCallback === 'function') {
+                    confirmCallback();
+                }
+                confirmCallback = null;
+            }, 200);
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const btn = document.getElementById('mobile-menu-btn');
+            const openIcon = document.getElementById('icon-menu-open');
+            const closeIcon = document.getElementById('icon-menu-close');
+            if (!menu || !btn) return;
+            const isHidden = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !isHidden);
+            openIcon.classList.toggle('hidden', isHidden);
+            closeIcon.classList.toggle('hidden', !isHidden);
+            btn.setAttribute('aria-expanded', String(isHidden));
+        }
+
+        function isZeroContrib(c) {
+            if (!c || typeof c !== 'object') return true;
+            const v = Number(c.montant !== undefined ? c.montant : c.amount);
+            return isNaN(v) || v <= 0;
+        }
+
+        function isZeroPairing(p) {
+            if (!p || typeof p !== 'object') return true;
+            const v = Number(p.amount !== undefined ? p.amount : p.montant);
+            return isNaN(v) || v <= 0;
+        }
+
+        function isZeroReceiver(r) {
+            if (!r || typeof r !== 'object') return true;
+            const v = Number(r.totalDue !== undefined ? r.totalDue : r.montant);
+            return isNaN(v) || v <= 0;
+        }
+
+        function getContribStatusCategory(c) {
+            const raw = String(c.status || c.statut || '').toLowerCase();
+            if (raw.includes('termin') || c.progressPct === 100) return 'termine';
+            if (raw.includes('cours') || raw.includes('progression') || c.progressStartedAt) return 'en_cours';
+            return 'en_attente';
+        }
+
+        // ============================================================
+        // 3. UTILISATEURS EXISTANTS (AUTO-DÉTECTION & PRÉ-REMPLISSAGE)
+        // ============================================================
+        function detectCountryCode(countryName, phone) {
+            const n = String(countryName || '').toLowerCase();
+            const p = String(phone || '');
+            if (n.includes('togo') || p.startsWith('+228')) return 'TG';
+            if (n.includes('mali') || p.startsWith('+223')) return 'ML';
+            if (n.includes('burkina') || p.startsWith('+226')) return 'BF';
+            if (n.includes('sénégal') || n.includes('senegal') || p.startsWith('+221')) return 'SN';
+            return 'CI';
+        }
+
+        function rebuildExistingUsersDropdown() {
+            const select = document.getElementById('f-existing-user');
+            const hint = document.getElementById('existing-users-hint');
+            if (!select) return;
+
+            const currentValue = select.value;
+            const map = {};
+
+            const registerUser = (obj) => {
+                if (!obj || typeof obj !== 'object') return;
+                const c = obj.contact || obj;
+                const fullName = String(c.fullName || c.nom || obj.fullName || obj.nom || '').trim();
+                const phone = String(c.fullAccountNumber || c.telephone || obj.fullAccountNumber || obj.telephone || '').trim();
+                if (!fullName && !phone) return;
+                const key = sanitizeKey(phone || fullName).toLowerCase();
+                if (!map[key]) {
+                    map[key] = {
+                        key,
+                        fullName: fullName || phone,
+                        phone: phone,
+                        country: c.country || c.pays || obj.country || obj.pays || "Côte d'Ivoire",
+                        flag: c.flag || c.drapeau || obj.flag || obj.drapeau || '🇨🇮',
+                        payoutNumber: c.payoutNumber || c.reception || obj.payoutNumber || obj.reception || phone,
+                        emergencyNumber: c.emergencyNumber || c.urgence || obj.emergencyNumber || obj.urgence || phone
+                    };
+                }
+            };
+
+            Object.values(state.contributions || {}).forEach(registerUser);
+            Object.values(state.receivers || {}).forEach(registerUser);
+
+            knownUsersMap = map;
+            const users = Object.values(map).sort((a, b) => a.fullName.localeCompare(b.fullName));
+
+            select.innerHTML = `<option value="">-- Nouveau membre (saisie manuelle) --</option>` +
+                users.map(u => `<option value="${u.key}">${u.flag} ${u.fullName}${u.phone ? ' (' + u.phone + ')' : ''}</option>`).join('');
+
+            if (currentValue && map[currentValue]) {
+                select.value = currentValue;
+            }
+            if (hint) {
+                hint.textContent = users.length > 0
+                    ? `${users.length} utilisateur(s) détecté(s) dans /contributions et /receivers.`
+                    : 'Aucun utilisateur trouvé pour le moment — vous pouvez saisir un nouveau membre manuellement.';
+            }
+        }
+
+        function applyExistingUserSelection() {
+            const select = document.getElementById('f-existing-user');
+            if (!select) return;
+            const key = select.value;
+            if (!key || !knownUsersMap[key]) {
+                return;
+            }
+            const u = knownUsersMap[key];
+            const code = detectCountryCode(u.country, u.phone);
+            document.getElementById('f-country').value = code;
+            document.getElementById('f-fullname').value = u.fullName || '';
+            document.getElementById('f-account').value = u.phone || '';
+            document.getElementById('f-payout').value = u.payoutNumber || u.phone || '';
+            document.getElementById('f-emergency').value = u.emergencyNumber || u.phone || '';
+            showToast(`Coordonnées de ${u.fullName} pré-remplies !`, 'success');
+        }
+
+        // ============================================================
+        // 4. ONGLETS & FORMULAIRE DE CRÉATION ADMIN
+        // ============================================================
+        function switchTab(tabName) {
+            ['create', 'contributions', 'pairings', 'receivers'].forEach(t => {
+                const sec = document.getElementById('tab-' + t);
+                if (sec) sec.classList.toggle('hidden', t !== tabName);
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+            });
+        }
+
+        function setDefaultDateTime() {
+            const input = document.getElementById('f-date');
+            if (!input) return;
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            input.value = now.toISOString().slice(0, 16);
+        }
+
+        function renderAdminAmounts() {
+            const grid = document.getElementById('admin-amounts-grid');
+            if (!grid) return;
+            grid.innerHTML = AMOUNTS.map(amt => `
+                <button type="button" data-amt="${amt}" onclick="selectAdminAmount(${amt})"
+                        class="amount-btn ${amt === adminAmount ? 'selected' : ''} py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer text-center transition-all">
+                    ${formatFCFA(amt)}
+                </button>
+            `).join('');
+        }
+
+        function selectAdminCycle(days, rate) {
+            adminCycle = days;
+            adminRate = rate;
+            document.getElementById('admin-cycle-15').classList.toggle('selected', days === 15);
+            document.getElementById('admin-cycle-25').classList.toggle('selected', days === 25);
+            updateAdminSummary();
+        }
+
+        function selectAdminAmount(amt) {
+            adminAmount = amt;
+            document.querySelectorAll('#admin-amounts-grid .amount-btn').forEach(btn => {
+                btn.classList.toggle('selected', Number(btn.getAttribute('data-amt')) === amt);
+            });
+            updateAdminSummary();
+        }
+
+        function updateAdminSummary() {
+            const gain = Math.round(adminAmount * (adminRate / 100));
+            const total = adminAmount + gain;
+            document.getElementById('admin-sum-amount').textContent = formatFCFA(adminAmount);
+            document.getElementById('admin-sum-gain').textContent = '+' + formatFCFA(gain);
+            document.getElementById('admin-sum-total').textContent = formatFCFA(total);
+        }
+
+        async function handleCreateContribution(e) {
+            e.preventDefault();
+            if (!db) {
+                showToast('Connexion Firebase indisponible.', 'error');
+                return;
+            }
+
+            const countrySelect = document.getElementById('f-country');
+            const selectedOpt = countrySelect.options[countrySelect.selectedIndex];
+            const flag = selectedOpt.getAttribute('data-flag') || '🇨🇮';
+            const dialCode = selectedOpt.getAttribute('data-dial') || '+225';
+            const countryName = selectedOpt.getAttribute('data-name') || "Côte d'Ivoire";
+
+            const fullName = document.getElementById('f-fullname').value.trim();
+            const rawAccount = document.getElementById('f-account').value.trim();
+            const payoutNumber = document.getElementById('f-payout').value.trim();
+            const emergencyNumber = document.getElementById('f-emergency').value.trim();
+            const dateInput = document.getElementById('f-date').value;
+            const statusChoice = document.getElementById('f-status').value;
+
+            const fullAccountNumber = rawAccount.startsWith('+') ? rawAccount : (dialCode + rawAccount);
+            const createdIso = dateInput ? new Date(dateInput).toISOString() : new Date().toISOString();
+            const gain = Math.round(adminAmount * (adminRate / 100));
+            const total = adminAmount + gain;
+            const contribId = 'MT-ADM-' + Date.now();
+
+            let statusLabel = 'En attente de jumelage';
+            let progressStartedAt = null;
+            let matchedAmount = 0;
+            let remainingToMatch = adminAmount;
+
+            if (statusChoice === 'en_cours') {
+                statusLabel = 'En cours de progression';
+                progressStartedAt = createdIso; // Démarre immédiatement la barre de progression
+                matchedAmount = adminAmount;
+                remainingToMatch = 0;
+            } else if (statusChoice === 'termine') {
+                statusLabel = 'Cycle terminé';
+                progressStartedAt = createdIso;
+                matchedAmount = adminAmount;
+                remainingToMatch = 0;
+            }
+
+            const payload = {
+                id: contribId,
+                nom: fullName,
+                fullName: fullName,
+                telephone: fullAccountNumber,
+                fullAccountNumber: fullAccountNumber,
+                pays: countryName,
+                drapeau: flag,
+                reception: payoutNumber,
+                urgence: emergencyNumber,
+                montant: adminAmount,
+                amount: adminAmount,
+                cycle: adminCycle,
+                cycleDays: adminCycle,
+                taux: adminRate,
+                rate: adminRate,
+                gain: gain,
+                profit: gain,
+                total: total,
+                totalReturn: total,
+                matchedAmount: matchedAmount,
+                remainingToMatch: remainingToMatch,
+                confirmedPaidAmount: statusChoice === 'en_attente' ? 0 : adminAmount,
+                statut: statusChoice,
+                status: statusLabel,
+                progressStartedAt: progressStartedAt,
+                createdAt: createdIso,
+                createdByAdmin: true,
+                contact: {
+                    fullName: fullName,
+                    flag: flag,
+                    country: countryName,
+                    fullAccountNumber: fullAccountNumber,
+                    payoutNumber: payoutNumber,
+                    emergencyNumber: emergencyNumber
+                }
+            };
+
+            const updates = {};
+            updates['contributions/' + contribId] = payload;
+
+            if (statusChoice === 'termine') {
+                const recId = 'REC-' + Date.now();
+                updates['receivers/' + recId] = {
+                    id: recId,
+                    contributionId: contribId,
+                    fullName: fullName,
+                    flag: flag,
+                    country: countryName,
+                    fullAccountNumber: fullAccountNumber,
+                    payoutNumber: payoutNumber,
+                    emergencyNumber: emergencyNumber,
+                    totalDue: total,
+                    receivedAmount: 0,
+                    matchedAmount: 0,
+                    remainingDue: total,
+                    status: 'En attente de réception',
+                    createdAt: new Date().toISOString()
+                };
+            }
+
+            try {
+                await db.ref().update(updates);
+                showToast(
+                    statusChoice === 'en_cours'
+                        ? `Contribution créée en cours de progression pour ${fullName} !`
+                        : statusChoice === 'termine'
+                            ? `Cycle terminé créé : ${fullName} ajouté en file de réception (${formatFCFA(total)}) !`
+                            : `Contribution de ${formatFCFA(adminAmount)} créée pour ${fullName} !`,
+                    'success'
+                );
+                document.getElementById('admin-contrib-form').reset();
+                setDefaultDateTime();
+                selectAdminCycle(15, 50);
+                selectAdminAmount(10000);
+            } catch (err) {
+                console.error('[MaTontine Admin] Erreur création :', err);
+                showToast('Erreur lors de l\'enregistrement dans Firebase.', 'error');
+            }
+        }
+
+        // ============================================================
+        // 5. ACTIONS ADMIN : CONFIRMER & PROGRESSION, TERMINER, VALIDER
+        // ============================================================
+        async function confirmAndStartProgression(contribId) {
+            if (!db || !contribId) return;
+            const c = state.contributions[contribId];
+            if (!c) return;
+            const amount = Number(c.montant !== undefined ? c.montant : c.amount) || 0;
+            const name = c.fullName || c.nom || (c.contact && c.contact.fullName) || 'ce membre';
+
+            try {
+                await db.ref('contributions/' + contribId).update({
+                    statut: 'en_cours',
+                    status: 'En cours de progression',
+                    progressStartedAt: c.progressStartedAt || new Date().toISOString(),
+                    matchedAmount: amount,
+                    remainingToMatch: 0,
+                    confirmedPaidAmount: amount
+                });
+                showToast(`Contribution confirmée : le cycle de ${name} est maintenant en cours de progression !`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Impossible de démarrer la progression.', 'error');
+            }
+        }
+
+        async function completeCycle(contribId) {
+            if (!db || !contribId) return;
+            const c = state.contributions[contribId];
+            if (!c) return;
+
+            const name = c.fullName || c.nom || (c.contact && c.contact.fullName) || 'Membre';
+            const totalDue = Number(c.totalReturn !== undefined ? c.totalReturn : c.total) || Number(c.montant || c.amount) || 0;
+
+            askConfirm('Terminer le cycle', `Terminer le cycle de ${name} (100%) et l'ajouter automatiquement dans /receivers pour recevoir ${formatFCFA(totalDue)} ?`, async () => {
+                const recId = 'REC-' + Date.now();
+                const updates = {};
+                updates['contributions/' + contribId + '/statut'] = 'termine';
+                updates['contributions/' + contribId + '/status'] = 'Cycle terminé';
+                updates['contributions/' + contribId + '/progressPct'] = 100;
+                updates['contributions/' + contribId + '/completedAt'] = new Date().toISOString();
+
+                updates['receivers/' + recId] = {
+                    id: recId,
+                    contributionId: contribId,
+                    fullName: name,
+                    flag: c.drapeau || (c.contact && c.contact.flag) || '🇨🇮',
+                    country: c.pays || (c.contact && c.contact.country) || "Côte d'Ivoire",
+                    fullAccountNumber: c.fullAccountNumber || c.telephone || (c.contact && c.contact.fullAccountNumber) || '—',
+                    payoutNumber: c.reception || (c.contact && c.contact.payoutNumber) || '—',
+                    emergencyNumber: c.urgence || (c.contact && c.contact.emergencyNumber) || '—',
+                    totalDue: totalDue,
+                    receivedAmount: 0,
+                    matchedAmount: 0,
+                    remainingDue: totalDue,
+                    status: 'En attente de réception',
+                    createdAt: new Date().toISOString()
+                };
+
+                try {
+                    await db.ref().update(updates);
+                    showToast(`Cycle terminé pour ${name} ! Ajouté dans la file des récepteurs.`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Impossible de terminer le cycle.', 'error');
+                }
+            });
+        }
+
+        function deleteContribution(contribId) {
+            if (!db || !contribId) return;
+            askConfirm('Supprimer la contribution', 'Cette contribution sera supprimée définitivement de Firebase.', async () => {
+                try {
+                    await db.ref('contributions/' + contribId).remove();
+                    showToast('Contribution supprimée.', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Erreur lors de la suppression.', 'error');
+                }
+            });
+        }
+
+        async function validatePairingReceipt(pairingId) {
+            if (!db || !pairingId) return;
+            const cleanId = sanitizeKey(pairingId);
+            const p = state.pairings[cleanId];
+            if (!p) return;
+
+            try {
+                await db.ref().transaction(rootRaw => {
+                    const root = rootRaw || {};
+                    const pairings = root.pairings || {};
+                    const receivers = root.receivers || {};
+                    const contribs = root.contributions || {};
+                    const item = pairings[cleanId];
+                    if (!item || item.status === 'VALIDATED') return rootRaw;
+
+                    const tranche = Number(item.amount) || 0;
+                    pairings[cleanId] = {
+                        ...item,
+                        status: 'VALIDATED',
+                        validatedAt: new Date().toISOString()
+                    };
+
+                    if (item.contributionId && contribs[item.contributionId]) {
+                        const c = contribs[item.contributionId];
+                        contribs[item.contributionId] = {
+                            ...c,
+                            statut: 'en_cours',
+                            status: 'En cours de progression',
+                            confirmedPaidAmount: (Number(c.confirmedPaidAmount) || 0) + tranche,
+                            progressStartedAt: c.progressStartedAt || new Date().toISOString()
+                        };
+                    }
+
+                    if (item.receiverId && receivers[item.receiverId]) {
+                        const r = receivers[item.receiverId];
+                        const nextReceived = (Number(r.receivedAmount) || 0) + tranche;
+                        const totalDue = Number(r.totalDue) || 0;
+                        const nextRemaining = Math.max(0, totalDue - nextReceived);
+                        receivers[item.receiverId] = {
+                            ...r,
+                            receivedAmount: nextReceived,
+                            remainingDue: nextRemaining,
+                            status: nextRemaining === 0 ? 'Terminé' : 'En attente de réception'
+                        };
+                    }
+
+                    root.pairings = pairings;
+                    root.receivers = receivers;
+                    root.contributions = contribs;
+                    return root;
+                });
+                showToast(`Réception validée ! Le cycle de ${(p.contributor && p.contributor.fullName) || 'ce membre'} démarre.`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Erreur lors de la validation du jumelage.', 'error');
+            }
+        }
+
+        async function cancelPairing(pairingId) {
+            if (!db || !pairingId) return;
+            askConfirm('Annuler le jumelage', 'Voulez-vous annuler ce jumelage et remettre le montant du récepteur en file d\'attente ?', async () => {
+                const cleanId = sanitizeKey(pairingId);
+                try {
+                    await db.ref().transaction(rootRaw => {
+                        const root = rootRaw || {};
+                        const pairings = root.pairings || {};
+                        const receivers = root.receivers || {};
+                        const contribs = root.contributions || {};
+                        const item = pairings[cleanId];
+                        if (!item) return rootRaw;
+
+                        const tranche = Number(item.amount) || 0;
+                        pairings[cleanId] = {
+                            ...item,
+                            status: 'CANCELLED_EXPIRED',
+                            cancelledByAdminAt: new Date().toISOString()
+                        };
+
+                        if (item.receiverId && receivers[item.receiverId]) {
+                            const r = receivers[item.receiverId];
+                            const nextMatched = Math.max(0, (Number(r.matchedAmount) || 0) - tranche);
+                            const nextRemaining = Math.min(Number(r.totalDue) || tranche, (Number(r.remainingDue) || 0) + tranche);
+                            receivers[item.receiverId] = {
+                                ...r,
+                                matchedAmount: nextMatched,
+                                remainingDue: nextRemaining,
+                                status: 'En attente de réception'
+                            };
+                        }
+
+                        if (item.contributionId && contribs[item.contributionId]) {
+                            const c = contribs[item.contributionId];
+                            const amt = Number(c.montant !== undefined ? c.montant : c.amount) || 0;
+                            const nextMatched = Math.max(0, (Number(c.matchedAmount) || 0) - tranche);
+                            contribs[item.contributionId] = {
+                                ...c,
+                                matchedAmount: nextMatched,
+                                remainingToMatch: Math.max(0, amt - nextMatched),
+                                statut: 'en_attente',
+                                status: 'En attente de jumelage'
+                            };
+                        }
+
+                        root.pairings = pairings;
+                        root.receivers = receivers;
+                        root.contributions = contribs;
+                        return root;
+                    });
+                    showToast('Jumelage annulé. Le récepteur est repassé en file d\'attente.', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Erreur lors de l\'annulation.', 'error');
+                }
+            });
+        }
+
+        function markReceiverPaid(recId) {
+            if (!db || !recId) return;
+            const r = state.receivers[recId];
+            if (!r) return;
+            askConfirm('Marquer payé', `Marquer ${r.fullName} comme totalement payé ?`, async () => {
+                try {
+                    await db.ref('receivers/' + recId).update({
+                        receivedAmount: Number(r.totalDue) || 0,
+                        remainingDue: 0,
+                        status: 'Terminé'
+                    });
+                    showToast(`Récepteur ${r.fullName} marqué comme payé.`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Erreur lors de la mise à jour.', 'error');
+                }
+            });
+        }
+
+        function removeReceiver(recId) {
+            if (!db || !recId) return;
+            askConfirm('Retirer le récepteur', 'Supprimer ce récepteur de la file d\'attente ?', async () => {
+                try {
+                    await db.ref('receivers/' + recId).remove();
+                    showToast('Récepteur retiré.', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Erreur lors de la suppression.', 'error');
+                }
+            });
+        }
+
+        async function liftSuspension(accountKey) {
+            if (!db || !accountKey) return;
+            try {
+                await db.ref('suspended_users/' + accountKey).remove();
+                showToast('Suspension de 2 jours levée avec succès !', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Impossible de lever la suspension.', 'error');
+            }
+        }
+
+        async function cleanZeroEntries() {
+            if (!db) return;
+            const updates = {};
+            let count = 0;
+
+            Object.entries(state.contributions || {}).forEach(([k, v]) => {
+                if (isZeroContrib(v)) { updates['contributions/' + k] = null; count++; }
+            });
+            Object.entries(state.pairings || {}).forEach(([k, v]) => {
+                if (isZeroPairing(v)) { updates['pairings/' + k] = null; count++; }
+            });
+            Object.entries(state.receivers || {}).forEach(([k, v]) => {
+                if (isZeroReceiver(v)) { updates['receivers/' + k] = null; count++; }
+            });
+
+            if (count === 0) {
+                showToast('Aucune entrée invalide ou à 0 F détectée.', 'success');
+                return;
+            }
+
+            try {
+                await db.ref().update(updates);
+                showToast(`${count} entrée(s) invalide(s) ou à 0 F supprimée(s) définitivement.`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Erreur lors du nettoyage de la base.', 'error');
+            }
+        }
+
+        async function refreshAllData() {
+            if (!db) return;
+            try {
+                const [cSnap, pSnap, rSnap, sSnap] = await Promise.all([
+                    db.ref('contributions').once('value'),
+                    db.ref('pairings').once('value'),
+                    db.ref('receivers').once('value'),
+                    db.ref('suspended_users').once('value')
+                ]);
+                state.contributions = cSnap.val() || {};
+                state.pairings = pSnap.val() || {};
+                state.receivers = rSnap.val() || {};
+                state.suspendedUsers = sSnap.val() || {};
+                renderAll();
+                showToast('Données synchronisées depuis Firebase.', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Impossible d\'actualiser les données.', 'error');
+            }
+        }
+
+        // ============================================================
+        // 6. RENDU DES KPI ET DES 4 ONGLETS
+        // ============================================================
+        function setContribFilter(filter) {
+            currentContribFilter = filter;
+            document.querySelectorAll('.contrib-filter').forEach(btn => {
+                const active = btn.getAttribute('data-filter') === filter;
+                btn.className = active
+                    ? 'contrib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-700 text-white cursor-pointer'
+                    : 'contrib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 cursor-pointer';
+            });
+            renderContributionsTab();
+        }
+
+        function renderKPIs() {
+            const validContribs = Object.values(state.contributions || {}).filter(c => !isZeroContrib(c));
+            const activeContribs = validContribs.filter(c => getContribStatusCategory(c) !== 'termine').length;
+            const completedContribs = validContribs.filter(c => getContribStatusCategory(c) === 'termine').length;
+            const activePairings = Object.values(state.pairings || {}).filter(p => !isZeroPairing(p) && (p.status === 'PENDING_PAYMENT' || p.status === 'SENT_AWAITING_VALIDATION')).length;
+            const pendingReceivers = Object.values(state.receivers || {}).filter(r => !isZeroReceiver(r) && Number(r.remainingDue) > 0).length;
+            const suspendedCount = Object.values(state.suspendedUsers || {}).filter(s => s && s.until && new Date(s.until).getTime() > Date.now()).length;
+
+            document.getElementById('kpi-contribs').textContent = String(activeContribs);
+            document.getElementById('kpi-pairings').textContent = String(activePairings);
+            document.getElementById('kpi-receivers').textContent = String(pendingReceivers);
+            document.getElementById('kpi-completed').textContent = String(completedContribs);
+            document.getElementById('kpi-suspended').textContent = String(suspendedCount);
+
+            let zeroCount = 0;
+            Object.values(state.contributions || {}).forEach(v => { if (isZeroContrib(v)) zeroCount++; });
+            Object.values(state.pairings || {}).forEach(v => { if (isZeroPairing(v)) zeroCount++; });
+            Object.values(state.receivers || {}).forEach(v => { if (isZeroReceiver(v)) zeroCount++; });
+
+            const banner = document.getElementById('clean-zero-banner');
+            const textEl = document.getElementById('clean-zero-text');
+            if (zeroCount > 0) {
+                banner.classList.remove('hidden');
+                textEl.textContent = `${zeroCount} entrée(s) invalide(s) ou à 0 F détectée(s) dans Firebase.`;
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function renderContributionsTab() {
+            const listEl = document.getElementById('admin-contribs-list');
+            const emptyEl = document.getElementById('admin-contribs-empty');
+            const search = (document.getElementById('contrib-search').value || '').trim().toLowerCase();
+
+            const items = Object.entries(state.contributions || {})
+                .filter(([, c]) => !isZeroContrib(c))
+                .map(([key, c]) => ({ ...c, _key: key }))
+                .filter(c => {
+                    const cat = getContribStatusCategory(c);
+                    if (currentContribFilter !== 'all' && cat !== currentContribFilter) return false;
+                    if (!search) return true;
+                    const name = String(c.fullName || c.nom || (c.contact && c.contact.fullName) || '').toLowerCase();
+                    const phone = String(c.fullAccountNumber || c.telephone || (c.contact && c.contact.fullAccountNumber) || '').toLowerCase();
+                    return name.includes(search) || phone.includes(search);
+                })
+                .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+            if (!items.length) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            listEl.innerHTML = items.map(c => {
+                const name = c.fullName || c.nom || (c.contact && c.contact.fullName) || 'Membre';
+                const phone = c.fullAccountNumber || c.telephone || (c.contact && c.contact.fullAccountNumber) || '—';
+                const flag = c.drapeau || (c.contact && c.contact.flag) || '';
+                const amount = Number(c.montant !== undefined ? c.montant : c.amount) || 0;
+                const cycleDays = Number(c.cycleDays || c.cycle) || 15;
+                const rate = Number(c.rate !== undefined ? c.rate : (c.taux !== undefined ? c.taux : 50));
+                const gain = Number(c.gain !== undefined ? c.gain : (c.profit !== undefined ? c.profit : Math.round(amount * rate / 100)));
+                const total = Number(c.total !== undefined ? c.total : (c.totalReturn !== undefined ? c.totalReturn : amount + gain));
+                const cat = getContribStatusCategory(c);
+
+                let pct = 0;
+                if (cat === 'termine') {
+                    pct = 100;
+                } else if (c.progressStartedAt) {
+                    const elapsed = Math.max(0, Date.now() - new Date(c.progressStartedAt).getTime());
+                    pct = Math.min(100, (elapsed / (cycleDays * DAY_MS)) * 100);
+                }
+
+                const badgeCls = cat === 'termine'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : (cat === 'en_cours' ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-amber-50 text-amber-700 border-amber-200');
+                const badgeLbl = cat === 'termine' ? 'Terminée' : (cat === 'en_cours' ? 'En cours de progression' : 'En attente');
+
+                return `
+                    <article class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-sm font-extrabold text-slate-900">${flag} ${name}</p>
+                                <p class="text-xs text-slate-500">${phone} &bull; ${formatDateFR(c.createdAt)}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full border text-[11px] font-bold ${badgeCls}">${badgeLbl}</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+                            <div>
+                                <p class="text-slate-400">Montant</p>
+                                <p class="font-bold text-slate-900">${formatFCFA(amount)}</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400">Cycle / Gain</p>
+                                <p class="font-bold text-amber-600">${cycleDays}j (+${formatFCFA(gain)})</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400">Total</p>
+                                <p class="font-extrabold text-teal-800">${formatFCFA(total)}</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-semibold">
+                                <span class="text-slate-500">Progression du cycle</span>
+                                <span class="text-teal-800 font-bold tabular-nums">${pct.toFixed(1)}%</span>
+                            </div>
+                            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
+                                <div class="h-full rounded-full bg-gradient-to-r from-[#0f766e] via-emerald-500 to-amber-400 progress-shimmer" style="width: ${pct}%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            ${cat === 'en_attente' ? `
+                                <button type="button" onclick="confirmAndStartProgression('${c._key}')"
+                                        class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0f766e] to-[#064e3b] hover:from-[#115e59] hover:to-[#043a2b] text-white text-xs font-bold shadow-sm cursor-pointer">
+                                    Confirmer &amp; Progression
+                                </button>
+                            ` : ''}
+                            ${cat !== 'termine' ? `
+                                <button type="button" onclick="completeCycle('${c._key}')"
+                                        class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-emerald-950 text-xs font-extrabold cursor-pointer">
+                                    Terminer le cycle
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="deleteContribution('${c._key}')"
+                                    class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer ml-auto">
+                                Supprimer
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderPairingsTab() {
+            const listEl = document.getElementById('admin-pairings-list');
+            const emptyEl = document.getElementById('admin-pairings-empty');
+            const items = Object.entries(state.pairings || {})
+                .filter(([, p]) => !isZeroPairing(p))
+                .map(([key, p]) => ({ ...p, id: p.id || key }))
+                .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+            if (!items.length) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            const badgeMap = {
+                PENDING_PAYMENT: 'bg-amber-50 text-amber-700 border-amber-200',
+                SENT_AWAITING_VALIDATION: 'bg-sky-50 text-sky-700 border-sky-200',
+                VALIDATED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                CANCELLED_EXPIRED: 'bg-rose-50 text-rose-700 border-rose-200'
+            };
+            const labelMap = {
+                PENDING_PAYMENT: 'En attente de paiement',
+                SENT_AWAITING_VALIDATION: 'Paiement envoyé (à valider)',
+                VALIDATED: 'Validé',
+                CANCELLED_EXPIRED: 'Annulé'
+            };
+
+            listEl.innerHTML = items.map(p => {
+                const c = p.contributor || {};
+                const r = p.receiver || {};
+                const canAct = p.status === 'PENDING_PAYMENT' || p.status === 'SENT_AWAITING_VALIDATION';
+                const remMs = p.expiresAt ? Math.max(0, new Date(p.expiresAt).getTime() - Date.now()) : 0;
+
+                return `
+                    <article class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                            <div>
+                                <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Montant jumelé</p>
+                                <p class="text-xl font-extrabold text-slate-900">${formatFCFA(p.amount)}</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                ${canAct ? `<span class="px-3 py-1 rounded-xl bg-slate-900 text-amber-300 text-xs font-extrabold tabular-nums">⏱ <span data-exp="${p.expiresAt}">${formatDuration(remMs)}</span></span>` : ''}
+                                <span class="px-3 py-1 rounded-full border text-xs font-bold ${badgeMap[p.status] || badgeMap.PENDING_PAYMENT}">${labelMap[p.status] || p.status}</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                            <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 space-y-1">
+                                <p class="font-extrabold uppercase tracking-wider text-teal-700 text-[10px]">Contributeur</p>
+                                <p class="font-bold text-slate-900 text-sm">${c.fullName || '—'}</p>
+                                <p class="text-slate-600">${c.flag || ''} ${c.country || ''} &bull; ${c.fullAccountNumber || '—'}</p>
+                                <p class="text-slate-600">Réception : <strong>${c.payoutNumber || '—'}</strong></p>
+                            </div>
+                            <div class="rounded-2xl bg-amber-50/50 border border-amber-200/80 p-3.5 space-y-1">
+                                <p class="font-extrabold uppercase tracking-wider text-amber-700 text-[10px]">Récepteur</p>
+                                <p class="font-bold text-slate-900 text-sm">${r.fullName || '—'}</p>
+                                <p class="text-slate-600">${r.flag || ''} ${r.country || ''} &bull; ${r.fullAccountNumber || '—'}</p>
+                                <p class="text-slate-700">Réception : <strong class="text-teal-800">${r.payoutNumber || '—'}</strong></p>
+                            </div>
+                        </div>
+
+                        ${canAct ? `
+                            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                                <button type="button" onclick="validatePairingReceipt('${p.id}')"
+                                        class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0f766e] to-[#064e3b] hover:from-[#115e59] hover:to-[#043a2b] text-white text-xs font-bold shadow-md cursor-pointer">
+                                    Valider la réception (Démarrer le cycle)
+                                </button>
+                                <button type="button" onclick="cancelPairing('${p.id}')"
+                                        class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
+                                    Annuler le jumelage
+                                </button>
+                            </div>
+                        ` : ''}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderReceiversTab() {
+            const recList = document.getElementById('admin-receivers-list');
+            const recEmpty = document.getElementById('admin-receivers-empty');
+            const suspList = document.getElementById('admin-suspended-list');
+            const suspEmpty = document.getElementById('admin-suspended-empty');
+
+            const receivers = Object.entries(state.receivers || {})
+                .filter(([, r]) => !isZeroReceiver(r))
+                .map(([key, r]) => ({ ...r, _key: key }));
+
+            if (!receivers.length) {
+                recList.innerHTML = '';
+                recEmpty.classList.remove('hidden');
+            } else {
+                recEmpty.classList.add('hidden');
+                recList.innerHTML = receivers.map(r => {
+                    const total = Number(r.totalDue) || 0;
+                    const rem = Math.max(0, Number(r.remainingDue) || 0);
+                    return `
+                        <article class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <p class="text-sm font-extrabold text-slate-900">${r.flag || ''} ${r.fullName || 'Récepteur'}</p>
+                                    <p class="text-xs text-slate-500">${r.payoutNumber || r.fullAccountNumber || '—'}</p>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${rem === 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}">${r.status || 'En attente'}</span>
+                            </div>
+                            <p class="text-xs text-slate-600">Reste : <strong class="text-amber-600">${formatFCFA(rem)}</strong> / Total : <strong>${formatFCFA(total)}</strong></p>
+                            <div class="flex items-center gap-2">
+                                ${rem > 0 ? `<button type="button" onclick="markReceiverPaid('${r._key}')" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-bold cursor-pointer">Marquer payé</button>` : ''}
+                                <button type="button" onclick="removeReceiver('${r._key}')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer ml-auto">Retirer</button>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+            }
+
+            const suspended = Object.entries(state.suspendedUsers || {})
+                .filter(([, s]) => s && s.until && new Date(s.until).getTime() > Date.now())
+                .map(([key, s]) => ({ ...s, _key: key }));
+
+            if (!suspended.length) {
+                suspList.innerHTML = '';
+                suspEmpty.classList.remove('hidden');
+            } else {
+                suspEmpty.classList.add('hidden');
+                suspList.innerHTML = suspended.map(s => `
+                    <article class="bg-white rounded-2xl p-4 border border-rose-100 shadow-sm flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-sm font-extrabold text-slate-900">${s.fullName || s._key}</p>
+                            <p class="text-xs text-rose-600">Expire le : ${formatDateFR(s.until)}</p>
+                        </div>
+                        <button type="button" onclick="liftSuspension('${s._key}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shrink-0">
+                            Lever la suspension
+                        </button>
+                    </article>
+                `).join('');
+            }
+        }
+
+        function renderAll() {
+            rebuildExistingUsersDropdown();
+            renderKPIs();
+            renderContributionsTab();
+            renderPairingsTab();
+            renderReceiversTab();
+        }
+
+        // ============================================================
+        // 7. INITIALISATION & ÉCOUTE TEMPS RÉEL FIREBASE
+        // ============================================================
+        function initAdminPage() {
+            setDefaultDateTime();
+            renderAdminAmounts();
+            updateAdminSummary();
+
+            if (!db) {
+                showToast('SDK Firebase non chargé.', 'error');
+                return;
+            }
+
+            db.ref('.info/connected').on('value', snap => {
+                const badge = document.getElementById('db-status-badge');
+                if (!badge) return;
+                if (snap.val() === true) {
+                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Firebase Temps Réel</span>';
+                } else {
+                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Reconnexion...</span>';
+                }
+            });
+
+            db.ref('contributions').on('value', snap => { state.contributions = snap.val() || {}; renderAll(); });
+            db.ref('pairings').on('value', snap => { state.pairings = snap.val() || {}; renderAll(); });
+            db.ref('receivers').on('value', snap => { state.receivers = snap.val() || {}; renderAll(); });
+            db.ref('suspended_users').on('value', snap => { state.suspendedUsers = snap.val() || {}; renderAll(); });
+
+            setInterval(() => {
+                document.querySelectorAll('[data-exp]').forEach(el => {
+                    const exp = el.getAttribute('data-exp');
+                    if (exp) el.textContent = formatDuration(new Date(exp).getTime() - Date.now());
+                });
+            }, 1000);
+        }
+
+        document.addEventListener('DOMContentLoaded', initAdminPage);
+    </script>
+</body>
+</html>
