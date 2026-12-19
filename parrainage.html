@@ -371,7 +371,7 @@
         function amountOf(c) { return num(c.amount !== undefined ? c.amount : c.montant); }
         function phoneOf(c) { return c.user || c.fullAccountNumber || (c.contact && c.contact.fullAccountNumber) || ''; }
 
-        // RELIÉ À matontine.html : vérifie referredBy, referredByCode, referredByUid et referredByPhone
+        // RELIÉ À matontine.html / index.html : vérifie referredBy, referredByCode, referredByUid et referredByPhone
         function isReferredByMe(u) {
             if (!u || !profile) return false;
             const myCode = String(profile.referralCode || '').trim().toUpperCase();
@@ -641,10 +641,10 @@
         $('btn-copy-link').addEventListener('click', async () => {
             const code = (profile && profile.referralCode) || '';
             if (!code) return;
-            const baseUrl = window.location.href.split('?')[0].split('#')[0].replace(/parrainage\.html$/i, 'matontine.html');
-            const url = `${baseUrl}?ref=${encodeURIComponent(code)}`;
-            const ok = await copyText(url);
-            toast(ok ? 'Lien d\'invitation copié !' : 'Impossible de copier le lien.', ok);
+            const baseUrl = new URL('index.html', window.location.href);
+            baseUrl.searchParams.set('ref', code);
+            const ok = await copyText(baseUrl.toString());
+            toast(ok ? "Lien d'invitation copié !" : 'Impossible de copier le lien.', ok);
         });
 
         document.addEventListener('DOMContentLoaded', () => {
