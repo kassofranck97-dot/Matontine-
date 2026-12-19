@@ -574,8 +574,7 @@
         }
 
         // ============================================================
-        // 3. PROPRIÉTÉ DES BONUS & RETRAITS (règle commune à toutes les pages)
-        // Un bonus appartient au membre si referrerKey, referrerUid ou téléphone correspond.
+        // 3. PROPRIÉTÉ DES BONUS & RETRAITS
         // ============================================================
         function isMyBonus(b) {
             if (!b || !profile) return false;
@@ -704,21 +703,25 @@
 
         // ============================================================
         // 7. RÈGLES MÉTIER
-        // Un retrait de parrainage est reconnu UNIQUEMENT par son type.
-        // Il est traité comme un récepteur dont le cycle est déjà terminé.
         // ============================================================
         function isReferralWithdrawal(c) {
-            return !!c && c.type === 'REFERRAL_WITHDRAWAL';
+            if (!c) return false;
+            return c.type === 'REFERRAL_WITHDRAWAL' || String(c.id || '').startsWith('RET-PAR-');
         }
 
-        function cycleDaysOf(c) { return Number(c.cycleDays) || 15; }
+        function cycleDaysOf(c) {
+            if (isReferralWithdrawal(c)) return 0;
+            return Number(c.cycleDays) || 15;
+        }
+
         function cycleMsOf(c) { return cycleDaysOf(c) * DAY_MS; }
         function amountOf(c) { return num(c.amount !== undefined ? c.amount : c.montant); }
         function rateOf(c) { return Number(c.rate !== undefined ? c.rate : 50) || 0; }
 
         function totalReturnOf(c) {
+            if (!c) return 0;
             if (c.totalReturn !== undefined && num(c.totalReturn) > 0) return num(c.totalReturn);
-            if (isReferralWithdrawal(c)) return num(c.amount);
+            if (isReferralWithdrawal(c)) return num(c.amount !== undefined ? c.amount : c.montant);
             const a = amountOf(c);
             return a + Math.round(a * rateOf(c) / 100);
         }
@@ -908,7 +911,12 @@
 
                 if (count > 0) {
                     const updates = {};
-                    touched.forEach(id => { updates['contributions/' + id] = contribs[id]; });
+                    touched.forEach(id => {
+                        updates['contributions/' + id] = contribs[id];
+                        if (isReferralWithdrawal({ ...contribs[id], id }) && num(contribs[id].receiveMatched) > 0) {
+                            updates['referral_withdrawals/' + id + '/status'] = 'MATCHED';
+                        }
+                    });
                     Object.keys(newPairings).forEach(pid => { updates['pairings/' + pid] = newPairings[pid]; });
                     await db.ref().update(updates);
                     if (notify) toast(`${count} jumelage(s) effectué(s) avec un récepteur disponible.`);
@@ -980,15 +988,20 @@
             const done = res.snapshot.val();
             const tranche = num(done.amount);
 
-            await db.ref('contributions/' + done.contributionId).transaction(c => {
+            // Le compteur démarre UNIQUEMENT quand 100 % de la contribution est validée
+            const payTx = await db.ref('contributions/' + done.contributionId).transaction(c => {
                 if (!c) return;
+                const totalAmount = amountOf(c);
                 const paid = num(c.confirmedPaidAmount) + tranche;
+                const remaining = Math.max(0, totalAmount - paid);
+                const isFullyPaid = paid >= totalAmount;
+
                 return {
                     ...c,
                     confirmedPaidAmount: paid,
-                    remainingToPay: Math.max(0, amountOf(c) - paid),
-                    progressStartedAt: c.progressStartedAt || nowIso,
-                    status: 'En cours'
+                    remainingToPay: remaining,
+                    progressStartedAt: isFullyPaid ? (c.progressStartedAt || nowIso) : null,
+                    status: isFullyPaid ? 'En cours' : 'Paiement partiel en cours'
                 };
             });
 
@@ -1013,7 +1026,13 @@
             }
 
             await creditReferralBonus(done.contributionId);
-            toast('Réception validée ! La progression du contributeur démarre.');
+
+            const updatedPay = payTx && payTx.snapshot ? payTx.snapshot.val() : null;
+            if (updatedPay && updatedPay.progressStartedAt) {
+                toast('Réception validée ! 100 % payé : la progression du contributeur démarre.');
+            } else {
+                toast('Réception validée ! La progression démarrera dès le paiement total.');
+            }
         }
 
         async function creditReferralBonus(contributionId) {
@@ -1123,9 +1142,13 @@
                 await db.ref('contributions/' + p.receiverId).transaction(c => {
                     if (!c) return;
                     const isWithdrawal = isReferralWithdrawal({ ...c, id: p.receiverId });
+                    const newReceiveMatched = Math.max(0, num(c.receiveMatched) - tranche);
+                    if (isWithdrawal && newReceiveMatched === 0) {
+                        db.ref('referral_withdrawals/' + p.receiverId + '/status').set('PENDING_MATCHING').catch(() => {});
+                    }
                     return {
                         ...c,
-                        receiveMatched: Math.max(0, num(c.receiveMatched) - tranche),
+                        receiveMatched: newReceiveMatched,
                         status: isWithdrawal ? 'Retrait de parrainage · en cours de jumelage' : 'En attente de réception'
                     };
                 });
@@ -1660,7 +1683,6 @@
         }
 
         function renderTotals(list) {
-            // Un retrait de parrainage n'est jamais une contribution : il ne compte que dans « À recevoir »
             const contributions = list.filter(c => !isReferralWithdrawal(c));
             let contribue = 0;
             let recevoir = 0;
@@ -1833,6 +1855,9 @@
                 }
                 return { label: 'Cycle terminé · réception en attente', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
             }
+            if (num(c.confirmedPaidAmount) > 0) {
+                return { label: 'Paiement partiel · en attente du solde', cls: 'bg-teal-50 text-teal-800 border-teal-200' };
+            }
             if (num(c.matchedAmount) > 0) return { label: 'Jumelée · dépôt à effectuer', cls: 'bg-teal-50 text-teal-800 border-teal-200' };
             return { label: 'En attente de jumelage', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
         }
@@ -1897,7 +1922,7 @@
                                         data-bar data-start="${esc(c.progressStartedAt)}" data-cycle-ms="${cms}" style="width:${pct}%"></div>
                                </div>
                            </div>`
-                        : '<p class="text-[11px] text-slate-400">La progression démarre après la validation du premier dépôt par le récepteur.</p>');
+                        : `<p class="text-[11px] text-slate-400">La progression démarre uniquement lorsque <strong>100 % de la contribution</strong> (${money(amountOf(c))}) est validée. Reste à valider : <strong class="text-amber-700">${money(Math.max(0, amountOf(c) - num(c.confirmedPaidAmount)))}</strong>.</p>`);
 
                 return `
                     <article class="bg-white/95 rounded-3xl p-5 border border-slate-100 shadow-md shadow-emerald-950/5 hover:shadow-lg transition-all space-y-4">
